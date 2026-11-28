@@ -15,12 +15,32 @@ class AppException(Exception):
         status_code: int = 500,
         error_code: str = "INTERNAL_SERVER_ERROR",
         details: Optional[Dict[str, Any]] = None,
+        headers: Optional[Dict[str, str]] = None,
     ):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
         self.error_code = error_code
         self.details = details or {}
+        self.headers = headers or {}
+
+
+class RateLimitExceededException(AppException):
+    """Raised when a client exceeds an endpoint's sliding-window request quota."""
+    def __init__(
+        self,
+        message: str = "Rate limit exceeded. Please retry later.",
+        retry_after_seconds: int = 60,
+        details: Optional[Dict[str, Any]] = None,
+    ):
+        retry_val = max(1, int(retry_after_seconds))
+        super().__init__(
+            message=message,
+            status_code=429,
+            error_code="RATE_LIMIT_EXCEEDED",
+            details=details or {"retry_after_seconds": retry_val},
+            headers={"Retry-After": str(retry_val)},
+        )
 
 
 class ResourceNotFoundError(AppException):

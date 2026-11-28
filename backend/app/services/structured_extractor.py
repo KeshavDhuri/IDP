@@ -7,7 +7,7 @@ database persistence, and audit logging.
 import time
 import logging
 import threading
-from typing import TYPE_CHECKING, List, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 if TYPE_CHECKING:
@@ -87,6 +87,7 @@ class StructuredExtractorService:
         mode: Optional[str] = None,
         provider_override: Optional[BaseAIProvider] = None,
         layout_doc_override: Optional["LayoutDocument"] = None,
+        lease_check: Optional[Callable[[], None]] = None,
     ) -> Tuple[List[ExtractedField], float, DocumentExtraction]:
         """
         Executes specialized structured extraction pipeline for the target document.
@@ -238,16 +239,18 @@ class StructuredExtractorService:
                 execution_time_ms=duration_ms,
             )
             db.add(log)
+            db.flush()
+            try:
+                from app.services.document_search_service import document_search_service
+                document_search_service.sync_document_index(db, document.id, commit=False)
+            except Exception:
+                pass
+            if lease_check is not None:
+                lease_check()
             db.commit()
 
             for field in created_fields:
                 db.refresh(field)
-
-            try:
-                from app.services.document_search_service import document_search_service
-                document_search_service.sync_document_index(db, document.id, commit=True)
-            except Exception:
-                pass
 
             # Phase 10 Workflow integration: re-evaluate non-locked workflows after extraction
             existing_wf = (
@@ -260,7 +263,13 @@ class StructuredExtractorService:
                 and not existing_wf.is_manually_reviewed
                 and existing_wf.workflow_status not in PROTECTED_HUMAN_STATUSES
             ):
-                workflow_service.execute_workflow(db=db, document_id=document.id, user_id=user_id, force=False)
+                workflow_service.execute_workflow(
+                    db=db,
+                    document_id=document.id,
+                    user_id=user_id,
+                    force=False,
+                    lease_check=lease_check,
+                )
 
             self._outcome_tls.last_outcome = outcome
 
@@ -304,6 +313,8 @@ class StructuredExtractorService:
 
         except Exception as exc:
             db.rollback()
+            if exc.__class__.__name__ == "StaleWorkerLeaseError":
+                raise
             duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
             error_message = exc.message if isinstance(exc, AppException) else str(exc)
 

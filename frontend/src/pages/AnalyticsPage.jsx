@@ -15,7 +15,7 @@ import {
   Cpu,
   AlertTriangle,
 } from 'lucide-react';
-import { analyticsApi, reportsApi } from '../services/api';
+import { analyticsApi, reportsApi, exportsApi } from '../services/api';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -63,6 +63,7 @@ export function AnalyticsPage() {
 
   const [overview, setOverview] = useState(null);
   const [trends, setTrends] = useState([]);
+  const [exportHistory, setExportHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
   const [exportingFormat, setExportingFormat] = useState(null);
@@ -92,12 +93,14 @@ export function AnalyticsPage() {
       setIsLoading(true);
       setErrorMessage(null);
       const params = buildQueryParams();
-      const [ovData, trData] = await Promise.all([
+      const [ovData, trData, histData] = await Promise.all([
         analyticsApi.getOverview(params),
         analyticsApi.getTrends(params),
+        exportsApi.getHistory({ skip: 0, limit: 15 }).catch(() => ({ history: [] })),
       ]);
       setOverview(ovData);
       setTrends(trData.trends || []);
+      setExportHistory(histData.history || []);
     } catch (err) {
       const msg =
         err.response?.data?.error?.message ||
@@ -612,6 +615,75 @@ export function AnalyticsPage() {
               )}
             </Card>
           </div>
+
+          {/* Structured Data Export Audit History (Phase 16) */}
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">Structured Data Export History</h3>
+                <p className="text-xs text-slate-400">
+                  Metadata audit log of recent CSV, JSON, and Excel (.xlsx) extraction exports (no document content stored)
+                </p>
+              </div>
+              <Button size="xs" variant="outline" onClick={loadAnalytics} leftIcon={<RefreshCw className="w-3 h-3" />}>
+                Refresh
+              </Button>
+            </div>
+
+            {exportHistory.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">
+                No structured data exports recorded yet. Export documents from the Repository or Document Workspace.
+              </p>
+            ) : (
+              <div className="overflow-x-auto border border-slate-800 rounded-xl">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 bg-surface-950/60 text-slate-400 uppercase text-[10px]">
+                      <th className="py-2.5 px-3">ID</th>
+                      <th className="py-2.5 px-3">Format</th>
+                      <th className="py-2.5 px-3">Scope</th>
+                      <th className="py-2.5 px-3">Docs / Records</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Filename</th>
+                      <th className="py-2.5 px-3">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {exportHistory.map((item) => (
+                      <tr key={item.id} className="bg-surface-950/30">
+                        <td className="py-2.5 px-3 font-mono text-slate-400">#{item.id}</td>
+                        <td className="py-2.5 px-3 uppercase font-mono text-brand-300">{item.export_format}</td>
+                        <td className="py-2.5 px-3 capitalize text-slate-200">{item.export_scope}</td>
+                        <td className="py-2.5 px-3 font-mono text-white">
+                          {item.exported_documents}/{item.requested_documents} docs • {item.exported_records} rec
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <Badge
+                            variant={
+                              item.status === 'completed'
+                                ? 'success'
+                                : item.status === 'failed'
+                                ? 'danger'
+                                : 'warning'
+                            }
+                            size="xs"
+                          >
+                            {item.status}
+                          </Badge>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-[11px] text-slate-400 truncate max-w-[200px]">
+                          {item.download_filename || item.failure_reason || 'N/A'}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
+                          {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </>
       )}
     </div>

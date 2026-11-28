@@ -20,6 +20,7 @@ import {
   HelpCircle,
   CheckCircle2,
   AlertCircle,
+  Download,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
@@ -70,6 +71,7 @@ export function DocumentTable({
   onToggleSelectPage,
   onClearSelection,
   onBulkAction,
+  onOpenExport,
   isBulkLoading = false,
   bulkSummary = null,
   onDismissBulkSummary,
@@ -236,6 +238,18 @@ export function DocumentTable({
             >
               Filters{activeChips.length > 0 ? ` (${activeChips.length})` : ''}
             </Button>
+
+            {onOpenExport && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onOpenExport('filtered')}
+                leftIcon={<Download className="w-3.5 h-3.5 text-brand-400" />}
+                title="Export all matching filtered documents (CSV, JSON, Excel)"
+              >
+                Export
+              </Button>
+            )}
 
             {onRefresh && (
               <Button
@@ -557,6 +571,17 @@ export function DocumentTable({
             >
               Delete ({selectedIds.length})
             </Button>
+
+            {onOpenExport && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => onOpenExport('selected')}
+                leftIcon={<Download className="w-3 h-3 text-brand-400" />}
+              >
+                Export ({selectedIds.length})
+              </Button>
+            )}
 
             <Button size="xs" variant="ghost" onClick={onClearSelection}>
               Clear

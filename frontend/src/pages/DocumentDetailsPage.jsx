@@ -33,6 +33,7 @@ import { DocumentTypeBadge } from '../components/classification/DocumentTypeBadg
 import { ConfidenceIndicator } from '../components/extraction/ConfidenceIndicator';
 import { WorkflowPanel } from '../components/workflows/WorkflowPanel';
 import { WorkflowStatusBadge, WorkflowQueueBadge } from '../components/workflows/WorkflowBadge';
+import { ExportDialog } from '../components/exports/ExportDialog';
 import { useToast } from '../context/ToastContext';
 
 export function DocumentDetailsPage() {
@@ -66,6 +67,7 @@ export function DocumentDetailsPage() {
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [renameInput, setRenameInput] = useState('');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
 
   const toast = useToast();
   const navigate = useNavigate();
@@ -508,6 +510,17 @@ export function DocumentDetailsPage() {
           <Button
             size="sm"
             variant="outline"
+            disabled={isJobActive}
+            onClick={() => setExportModalOpen(true)}
+            leftIcon={<Download className="w-3.5 h-3.5 text-brand-400" />}
+            title={isJobActive ? 'Wait for background job to finish before exporting' : 'Export structured data (CSV, JSON, Excel)'}
+          >
+            Export
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
             disabled={isManaging}
             onClick={() => {
               setRenameInput(document.effective_name || document.display_name || document.filename || '');
@@ -747,6 +760,22 @@ export function DocumentDetailsPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Single Document Structured Data Export Dialog */}
+      <ExportDialog
+        isOpen={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        initialScope="single"
+        documentId={document.id}
+        documentName={document.effective_name || document.display_name || document.filename}
+        availableFields={fields.map((f) => f.field_name)}
+        hasUnreviewedWarning={
+          Boolean(classification?.needs_review) ||
+          fields.some((f) => f.needs_review) ||
+          workflow?.workflow_status !== 'approved'
+        }
+        reprocessReviewRequired={Boolean(workflow?.workflow_metadata?.review_required_after_reprocess)}
+      />
     </div>
   );
 }

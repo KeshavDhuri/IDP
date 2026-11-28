@@ -39,6 +39,28 @@ DATE_CONTEXT_HINTS: Dict[str, Tuple[str, ...]] = {
     "execution_date": ("execut", "signed"),
 }
 
+NUMBER_CONTEXT_HINTS: Dict[str, Tuple[str, ...]] = {
+    "subtotal": ("subtotal", "sub-total", "sub total"),
+    "tax_amount": ("tax", "vat", "gst", "hst"),
+    "discount": ("discount", "rebate", "promo"),
+    "total_amount": ("total", "grand total", "amount due", "balance due"),
+    "opening_balance": ("opening", "beginning", "previous balance"),
+    "closing_balance": ("closing", "ending", "new balance", "final balance"),
+    "total_credits": ("credit", "deposit"),
+    "total_debits": ("debit", "withdrawal"),
+    "cgpa": ("cgpa", "gpa"),
+    "percentage": ("percent", "%", "score", "marks"),
+}
+
+NUMBER_CONFLICT_HINTS: Dict[str, Tuple[str, ...]] = {
+    "subtotal": ("grand total", "total due", "tax", "discount"),
+    "tax_amount": ("subtotal", "grand total", "discount"),
+    "discount": ("subtotal", "tax", "grand total"),
+    "total_amount": ("subtotal", "discount", "tax"),
+    "opening_balance": ("closing balance", "ending balance", "total credits", "total debits"),
+    "closing_balance": ("opening balance", "beginning balance", "total credits", "total debits"),
+}
+
 DATE_CANDIDATE_RE = re.compile(
     r"\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|"
     r"[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9},?\s+\d{4})\b"
@@ -120,6 +142,78 @@ class EvidenceVerifier:
                 return (m.start(), m.end())
         return None
 
+    @classmethod
+    def _find_number_span_for_field(
+        cls,
+        text: str,
+        field_name: str,
+        value: float,
+        is_int: bool = False,
+    ) -> Tuple[Optional[Tuple[int, int]], bool]:
+        """
+        Finds numeric span in `text` and verifies surrounding label context when
+        multiple occurrences or competing financial labels are present.
+        Returns `(span, context_ok)`.
+        """
+        if not text:
+            return None, False
+
+        if is_int:
+            cand_patterns = [rf"(?<!\d){re.escape(str(int(value)))}(?!\d)"]
+        else:
+            candidates: List[str] = []
+            if float(value).is_integer():
+                int_part = int(value)
+                candidates.extend([
+                    f"{int_part:,}.00", f"{int_part}.00",
+                    f"{int_part:,}.0", f"{int_part}.0",
+                    f"{int_part:,}", f"{int_part}",
+                ])
+            else:
+                dec_2 = f"{value:.2f}"
+                dec_raw = f"{value:g}"
+                int_p, frac_p = dec_2.split(".")
+                candidates.extend([f"{int(int_p):,}.{frac_p}", dec_2, dec_raw])
+            cand_patterns = [rf"(?<![\d.]){re.escape(c)}(?![\d.])" for c in candidates]
+
+        spans: List[Tuple[int, int]] = []
+        seen_starts = set()
+        for pat in cand_patterns:
+            for m in re.finditer(pat, text):
+                if m.start() not in seen_starts:
+                    seen_starts.add(m.start())
+                    spans.append((m.start(), m.end()))
+        if not spans:
+            return None, False
+
+        expected_hints = NUMBER_CONTEXT_HINTS.get(field_name)
+        conflict_hints = NUMBER_CONFLICT_HINTS.get(field_name)
+        if not expected_hints:
+            return spans[0], True
+
+        for start, end in spans:
+            line_start = text.rfind("\n", 0, start) + 1
+            line_end = text.find("\n", end)
+            if line_end == -1:
+                line_end = len(text)
+            window = text[max(line_start, start - 60) : min(line_end, end + 20)].lower()
+            if any(h in window for h in expected_hints):
+                return (start, end), True
+
+        # Fallback: pick first occurrence NOT contradicted by a competing financial label
+        for start, end in spans:
+            line_start = text.rfind("\n", 0, start) + 1
+            line_end = text.find("\n", end)
+            if line_end == -1:
+                line_end = len(text)
+            window = text[max(line_start, start - 60) : min(line_end, end + 20)].lower()
+            if conflict_hints and any(ch in window for ch in conflict_hints):
+                continue
+            return (start, end), True
+
+        return None, False
+        return None
+
     @staticmethod
     def _find_date_span(
         text: str,
@@ -181,7 +275,10 @@ class EvidenceVerifier:
                     line_txt = line.text or ""
                     span: Optional[Tuple[int, int]] = None
                     if value_type in {"number", "integer"} and num_val is not None:
-                        span = self._find_number_span(line_txt, num_val, is_int=is_int)
+                        n_span, n_ctx_ok = self._find_number_span_for_field(
+                            line_txt, field_name, num_val, is_int=is_int
+                        )
+                        span = n_span if n_ctx_ok else None
                     elif value_type == "date":
                         _, d_span, ctx_ok = self._find_date_span(line_txt, field_name, val_str)
                         span = d_span if ctx_ok else None
@@ -435,8 +532,10 @@ class EvidenceVerifier:
                 pg, snip, matched, strength = hit_l
                 return EvidenceCheckResult(True, strength, pg, snip, matched, "layout_line")
 
-            span = self._find_number_span(raw_text, num_val, is_int=is_int)
-            if span is not None:
+            span, n_ctx_ok = self._find_number_span_for_field(
+                raw_text, res.field_name, num_val, is_int=is_int
+            )
+            if n_ctx_ok and span is not None:
                 return EvidenceCheckResult(
                     True,
                     0.86,

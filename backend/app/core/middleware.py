@@ -2,6 +2,7 @@
 Middleware and Global Exception Handlers for FastAPI.
 Provides request tracing, request timing, and uniform JSON error envelopes.
 """
+import re
 import time
 import uuid
 import logging
@@ -15,12 +16,31 @@ from app.core.exceptions import AppException
 
 logger = logging.getLogger("idp.middleware")
 
+SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def _sanitize_request_id(raw: str | None) -> str:
+    candidate = (raw or "").strip()
+    if SAFE_REQUEST_ID_RE.match(candidate):
+        return candidate
+    return str(uuid.uuid4())
+
+
+def _apply_security_headers(response: Response, path: str) -> None:
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+
 
 async def request_tracing_and_timing_middleware(request: Request, call_next: Callable) -> Response:
     """
-    Attaches a unique Request-ID to each incoming request and measures processing latency.
+    Attaches a sanitized Request-ID to each incoming request, measures latency,
+    and sets hardened security response headers.
     """
-    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+    request_id = _sanitize_request_id(request.headers.get("X-Request-ID"))
     request.state.request_id = request_id
 
     start_time = time.perf_counter()
@@ -30,6 +50,7 @@ async def request_tracing_and_timing_middleware(request: Request, call_next: Cal
 
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time-MS"] = str(process_time_ms)
+        _apply_security_headers(response, request.url.path)
 
         # Log request completion
         logger.info(
@@ -66,6 +87,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         req_id = getattr(request.state, "request_id", "unknown")
         return JSONResponse(
             status_code=exc.status_code,
+            headers=exc.headers or None,
             content={
                 "success": False,
                 "error": {

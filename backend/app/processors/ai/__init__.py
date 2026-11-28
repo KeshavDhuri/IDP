@@ -20,6 +20,7 @@ from app.processors.ai.privacy import (
     classify_provider_locality,
     enforce_ai_privacy_policy,
     redact_sensitive_text,
+    validate_ai_endpoint_url,
 )
 
 __all__ = [
@@ -36,5 +37,6 @@ __all__ = [
     "classify_provider_locality",
     "enforce_ai_privacy_policy",
     "redact_sensitive_text",
+    "validate_ai_endpoint_url",
 ]
 

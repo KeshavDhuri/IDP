@@ -274,6 +274,47 @@ export const reportsApi = {
   },
 };
 
+const _parseExportDisposition = (response, fallbackName) => {
+  const disposition = response.headers['content-disposition'] || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  return {
+    blob: response.data,
+    filename: match ? match[1] : fallbackName,
+    exportId: response.headers['x-export-id'] ? Number(response.headers['x-export-id']) : null,
+    exportedDocuments: Number(response.headers['x-export-document-count'] ?? 0),
+    exportedRecords: Number(response.headers['x-export-record-count'] ?? 0),
+    omittedCount: Number(response.headers['x-export-omitted-count'] ?? 0),
+    warningsCount: Number(response.headers['x-export-warning-count'] ?? 0),
+  };
+};
+
+export const exportsApi = {
+  getCapabilities: async () => {
+    const response = await apiClient.get('/exports/capabilities');
+    return response.data;
+  },
+  getHistory: async (params = { skip: 0, limit: 15 }) => {
+    const response = await apiClient.get('/exports/history', { params });
+    return response.data;
+  },
+  createAndDownload: async (payload) => {
+    const response = await apiClient.post('/exports', payload, {
+      responseType: 'blob',
+    });
+    return _parseExportDisposition(response, `idp_export.${payload.format || 'json'}`);
+  },
+  exportSingle: async (documentId, params = { format: 'json' }) => {
+    const response = await apiClient.get(`/documents/${documentId}/export`, {
+      params,
+      responseType: 'blob',
+    });
+    return _parseExportDisposition(
+      response,
+      `idp_doc_${documentId}.${params.format || 'json'}`
+    );
+  },
+};
+
 export const systemApi = {
   getHealth: async () => {
     const response = await axios.get(`${ROOT_BASE_URL}/health`);

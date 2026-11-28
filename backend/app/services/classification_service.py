@@ -7,7 +7,7 @@ and processing audit logging.
 import time
 import logging
 from datetime import datetime, timezone
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -64,6 +64,7 @@ class ClassificationService:
         document_id: int,
         user_id: int,
         force: bool = False,
+        lease_check: Optional[Callable[[], None]] = None,
     ) -> DocumentClassification:
         """
         Classifies a processed document using its extracted raw text and optional
@@ -198,15 +199,17 @@ class ClassificationService:
                 execution_time_ms=duration_ms,
             )
             db.add(log)
-
-            db.commit()
-            db.refresh(classification)
-
+            db.flush()
             try:
                 from app.services.document_search_service import document_search_service
-                document_search_service.sync_document_index(db, document.id, commit=True)
+                document_search_service.sync_document_index(db, document.id, commit=False)
             except Exception:
                 pass
+
+            if lease_check is not None:
+                lease_check()
+            db.commit()
+            db.refresh(classification)
 
             logger.info(
                 "Classification completed for doc_id=%d: type='%s', confidence=%.4f, needs_review=%s (%sms)",
@@ -220,6 +223,8 @@ class ClassificationService:
 
         except Exception as exc:
             db.rollback()
+            if exc.__class__.__name__ == "StaleWorkerLeaseError":
+                raise
             duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
             error_message = exc.message if isinstance(exc, AppException) else str(exc)
 

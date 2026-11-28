@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FileText, Download, RefreshCw, AlertCircle, ExternalLink } from 'lucide-react';
 import { documentsApi } from '../../services/api';
 import { Card } from '../ui/Card';
@@ -10,7 +10,15 @@ export function DocumentPreview({ documentId, filename, mimeType }) {
   const [fileUrl, setFileUrl] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const activeUrlRef = useRef(null);
   const toast = useToast();
+
+  const revokeActiveUrl = () => {
+    if (activeUrlRef.current) {
+      URL.revokeObjectURL(activeUrlRef.current);
+      activeUrlRef.current = null;
+    }
+  };
 
   const loadDocumentFile = async () => {
     if (!documentId) return;
@@ -20,6 +28,8 @@ export function DocumentPreview({ documentId, filename, mimeType }) {
     try {
       const blob = await documentsApi.getFileBlob(documentId);
       const url = URL.createObjectURL(blob);
+      revokeActiveUrl();
+      activeUrlRef.current = url;
       setFileUrl(url);
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to load document preview.';
@@ -33,9 +43,7 @@ export function DocumentPreview({ documentId, filename, mimeType }) {
   useEffect(() => {
     loadDocumentFile();
     return () => {
-      if (fileUrl) {
-        URL.revokeObjectURL(fileUrl);
-      }
+      revokeActiveUrl();
     };
   }, [documentId]);
 

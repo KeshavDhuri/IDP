@@ -11,6 +11,7 @@ from fastapi import APIRouter, Body, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.rate_limit import rate_limit
 from app.database.session import get_db
 from app.models.document import Document
 from app.models.user import User
@@ -35,6 +36,7 @@ jobs_router = APIRouter()
     response_model=ProcessingJobResponse,
     status_code=status.HTTP_202_ACCEPTED,
     summary="Submit Automated Processing Job",
+    dependencies=[Depends(rate_limit(scope="jobs_submit", setting_attr="RATE_LIMIT_WRITE_PER_MINUTE"))],
     description=(
         "Queues a durable background pipeline job for end-to-end document processing "
         "(validation, text extraction/OCR, layout, classification, hybrid/rule extraction, "

@@ -67,6 +67,8 @@ PERMANENT_ERROR_CODES = {
     "VALIDATION_ERROR",
     "INVALID_FILE",
     "INVALID_PDF",
+    "PDF_PAGE_LIMIT_EXCEEDED",
+    "IMAGE_PIXEL_LIMIT_EXCEEDED",
     "UNSUPPORTED_IMAGE_FORMAT",
     "UNSUPPORTED_FILE_FORMAT",
     "AI_DISABLED",
@@ -74,6 +76,10 @@ PERMANENT_ERROR_CODES = {
     "AI_PRIVACY_POLICY_BLOCKED",
     "AI_CONFIGURATION_INCOMPLETE",
     "AI_PROVIDER_UNSUPPORTED",
+    "AI_SSRF_BLOCKED",
+    "AI_UNSAFE_ENDPOINT_URL",
+    "AI_REDIRECT_BLOCKED",
+    "AI_RESPONSE_TOO_LARGE",
     "OCR_UNAVAILABLE",
 }
 
@@ -98,6 +104,17 @@ class UnifiedProcessingPipeline:
     Backend-owned end-to-end pipeline orchestrator designed to run within a worker
     unit of work using short transactions per stage checkpoint.
     """
+
+    def _assert_lease_only(self, db: Session, job_id: int, worker_id: str) -> None:
+        """
+        Transactionally fences the current open DB session by acquiring an InnoDB row
+        lock on `processing_jobs` via conditional UPDATE before domain `db.commit()`.
+        """
+        fenced = job_service.acquire_lease_fence(db, job_id, worker_id)
+        if not fenced:
+            raise StaleWorkerLeaseError(
+                f"Worker '{worker_id}' lost active lease for job #{job_id} prior to commit."
+            )
 
     def _assert_lease_and_not_cancelled(self, db: Session, job_id: int, worker_id: str) -> None:
         owns, cancelled = job_service.check_worker_control_state(db, job_id, worker_id)
@@ -373,7 +390,12 @@ class UnifiedProcessingPipeline:
                     mark_next_stage="layout_analysis",
                 )
             else:
-                proc_res = document_processor.process_document(db=db, document_id=document_id, user_id=user_id)
+                proc_res = document_processor.process_document(
+                    db=db,
+                    document_id=document_id,
+                    user_id=user_id,
+                    lease_check=lambda: self._assert_lease_only(db, job_id, worker_id),
+                )
                 self._record_stage(
                     db,
                     job_id=job_id,
@@ -464,6 +486,7 @@ class UnifiedProcessingPipeline:
                 document_id=document_id,
                 user_id=user_id,
                 force=False,  # Always respect manually confirmed classification
+                lease_check=lambda: self._assert_lease_only(db, job_id, worker_id),
             )
             cls_status = "skipped" if cls_record.is_manually_reviewed else "completed"
             self._record_stage(
@@ -500,6 +523,7 @@ class UnifiedProcessingPipeline:
                 mode=requested_mode,
                 provider_override=provider_override,
                 layout_doc_override=layout_doc,
+                lease_check=lambda: self._assert_lease_only(db, job_id, worker_id),
             )
             outcome = structured_extractor.get_last_outcome()
             executed_mode = outcome.mode_executed if outcome else requested_mode
@@ -536,11 +560,18 @@ class UnifiedProcessingPipeline:
             t0 = time.perf_counter()
 
             # Check if underlying extracted data changed for a previously approved/completed doc
+            lease_fn = lambda: self._assert_lease_only(db, job_id, worker_id)
             if was_protected_workflow and pre_workflow is not None and pre_snapshot is not None:
                 db.refresh(document)
                 post_snapshot = self._compute_data_snapshot(db, document)
                 data_changed = post_snapshot != pre_snapshot
-                workflow = workflow_service.execute_workflow(db=db, document_id=document_id, user_id=user_id, force=False)
+                workflow = workflow_service.execute_workflow(
+                    db=db,
+                    document_id=document_id,
+                    user_id=user_id,
+                    force=False,
+                    lease_check=lease_fn,
+                )
                 if data_changed and workflow.workflow_status == WorkflowStatus.APPROVED.value:
                     prev_wf_status = workflow.workflow_status
                     prev_wf_queue = workflow.assigned_queue
@@ -578,6 +609,7 @@ class UnifiedProcessingPipeline:
                             execution_time_ms=0.0,
                         )
                     )
+                    lease_fn()
                     db.commit()
                     db.refresh(workflow)
                 elif data_changed and workflow.workflow_status == WorkflowStatus.COMPLETED.value:
@@ -602,10 +634,17 @@ class UnifiedProcessingPipeline:
                             event_metadata={"job_id": job_id},
                         )
                     )
+                    lease_fn()
                     db.commit()
                     db.refresh(workflow)
             else:
-                workflow = workflow_service.execute_workflow(db=db, document_id=document_id, user_id=user_id, force=False)
+                workflow = workflow_service.execute_workflow(
+                    db=db,
+                    document_id=document_id,
+                    user_id=user_id,
+                    force=False,
+                    lease_check=lease_fn,
+                )
 
             self._record_stage(
                 db,

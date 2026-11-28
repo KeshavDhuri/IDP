@@ -48,20 +48,20 @@ def get_current_user(
     except (ValueError, TypeError) as exc:
         raise AuthenticationException(
             message="Invalid user identifier in token",
-            details={"sub": user_id_str},
+            details={},
         ) from exc
 
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise AuthenticationException(
             message="User associated with this token was not found",
-            details={"user_id": user_id},
+            details={},
         )
 
     if not user.is_active:
         raise AuthenticationException(
             message="User account is deactivated",
-            details={"user_id": user.id},
+            details={},
         )
 
     return user

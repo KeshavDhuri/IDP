@@ -6,16 +6,19 @@ structured field retrieval, human-in-the-loop field review/editing, field approv
 and secure document file streaming.
 """
 import logging
-from typing import Optional
-from fastapi import APIRouter, Depends, File, UploadFile, Query, status
+from typing import Literal, Optional
+from fastapi import APIRouter, Depends, File, UploadFile, Query, Response, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.api.v1.endpoints.data_exports import build_export_http_response
 from app.core.exceptions import ResourceNotFoundError
+from app.core.rate_limit import rate_limit
 from app.database.session import get_db
 from app.models.user import User
 from app.models.document import Document
+from app.schemas.data_export import ExportOptionsSchema, ExportRequest
 from app.schemas.document import (
     BulkDocumentActionRequest,
     BulkDocumentActionResponse,
@@ -43,6 +46,7 @@ from app.services.document_processor import document_processor
 from app.services.structured_extractor import structured_extractor
 from app.services.review_service import review_service
 from app.services.classification_service import classification_service
+from app.services.data_export_service import data_export_service
 from app.services.job_service import job_service
 
 logger = logging.getLogger("idp.api.documents")
@@ -77,6 +81,7 @@ def _build_document_dto(
     response_model=DocumentResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Upload a Document",
+    dependencies=[Depends(rate_limit(scope="documents_upload", setting_attr="RATE_LIMIT_WRITE_PER_MINUTE"))],
     description=(
         "Upload a PDF, PNG, or JPEG document up to 25 MB. "
         "Validates MIME type, extension, and magic byte file signature. "
@@ -105,6 +110,7 @@ async def upload_document(
     response_model=DocumentListResponse,
     status_code=status.HTTP_200_OK,
     summary="Search, Filter, Sort & List User Documents",
+    dependencies=[Depends(rate_limit(scope="documents_search", setting_attr="RATE_LIMIT_SEARCH_PER_MINUTE"))],
     description=(
         "Returns a server-side searched, filtered, sorted, and paginated list of documents "
         "belonging exclusively to the authenticated user."
@@ -211,6 +217,7 @@ def list_documents(
     response_model=BulkDocumentActionResponse,
     status_code=status.HTTP_200_OK,
     summary="Execute Bulk Document Action",
+    dependencies=[Depends(rate_limit(scope="documents_bulk", setting_attr="RATE_LIMIT_WRITE_PER_MINUTE"))],
     description=(
         "Executes partial-success bulk actions ('process', 'retry', 'route', 'archive', "
         "'restore', 'delete') across deduplicated owned documents (max 50)."
@@ -408,6 +415,7 @@ def get_document_file(
         path=file_path,
         media_type=document.mime_type,
         filename=document.filename,
+        headers={"X-Content-Type-Options": "nosniff"},
     )
 
 
@@ -474,6 +482,7 @@ def get_document_extraction(
     response_model=ExtractFieldsResponse,
     status_code=status.HTTP_200_OK,
     summary="Extract Structured Information",
+    dependencies=[Depends(rate_limit(scope="documents_extract", setting_attr="RATE_LIMIT_WRITE_PER_MINUTE"))],
     description=(
         "Routes extraction to the specialized document-type extractor based on Phase 9 "
         "classification (or optional category override) to produce normalized, validated, "
@@ -605,6 +614,8 @@ def update_document_field(
     Updates an individual extracted field during human-in-the-loop review.
     """
     logger.info("Field %d update on doc_id=%d by user_id=%d", field_id, document_id, current_user.id)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     updated_field = review_service.update_field(
         db=db,
         document_id=document_id,
@@ -636,6 +647,8 @@ def approve_document_field(
     Approves an individual extracted field without altering its value.
     """
     logger.info("Field %d approval on doc_id=%d by user_id=%d", field_id, document_id, current_user.id)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     approved_field = review_service.approve_field(
         db=db,
         document_id=document_id,
@@ -726,6 +739,8 @@ def review_document_classification(
     Confirms or overrides the document's classification during human-in-the-loop review.
     """
     logger.info("Classification review submitted for doc_id=%d by user_id=%d", document_id, current_user.id)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     classification = classification_service.review_classification(
         db=db,
         document_id=document_id,
@@ -734,3 +749,46 @@ def review_document_classification(
         classification_reason=payload.classification_reason,
     )
     return ClassificationResponse.model_validate(classification)
+
+
+@router.get(
+    "/{document_id}/export",
+    status_code=status.HTTP_200_OK,
+    summary="Export Single Document Structured Data",
+    dependencies=[Depends(rate_limit(scope="exports_download", setting_attr="RATE_LIMIT_EXPORT_PER_MINUTE"))],
+    description=(
+        "Convenience endpoint exporting a single owned document's structured extracted fields "
+        "in CSV, JSON, or Excel (.xlsx) format with masking, formula safety, and quality filters."
+    ),
+)
+def export_single_document(
+    document_id: int,
+    format: Literal["csv", "json", "xlsx"] = Query("json", description="Output format: csv, json, or xlsx"),
+    approved_only: bool = Query(False),
+    completed_workflows_only: bool = Query(False),
+    validated_fields_only: bool = Query(False),
+    exclude_fields_needing_review: bool = Query(False),
+    include_confidence: bool = Query(True),
+    include_evidence: bool = Query(False),
+    include_workflow: bool = Query(True),
+    include_archived: bool = Query(False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    req = ExportRequest(
+        format=format,
+        scope="single",
+        document_id=document_id,
+        options=ExportOptionsSchema(
+            approved_only=approved_only,
+            completed_workflows_only=completed_workflows_only,
+            validated_fields_only=validated_fields_only,
+            exclude_fields_needing_review=exclude_fields_needing_review,
+            include_confidence=include_confidence,
+            include_evidence=include_evidence,
+            include_workflow=include_workflow,
+            include_archived=include_archived,
+        ),
+    )
+    res = data_export_service.execute_export(db=db, user_id=current_user.id, request=req)
+    return build_export_http_response(res)

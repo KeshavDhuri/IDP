@@ -9,14 +9,15 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import socket
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from urllib.parse import urlparse
 
 from app.core.config import Settings, get_settings
 from app.processors.ai.base import AIProviderError, BaseAIProvider
 
-LOCAL_HOSTNAMES = {"localhost", "127.0.0.1", "::1", "0.0.0.0", "host.docker.internal"}
+LOOPBACK_HOSTNAMES = {"localhost", "127.0.0.1", "::1"}
 
 # Input-side sensitive identifier patterns redacted prior to external transmission
 LABELED_ACCOUNT_RE = re.compile(
@@ -45,23 +46,138 @@ class PrivacyAuditSummary:
     reason: str = ""
 
 
-def _is_local_hostname(hostname: Optional[str]) -> bool:
+def _is_blocked_metadata_or_unsafe_ip(ip_obj: ipaddress._BaseAddress) -> bool:
+    """Blocks link-local/cloud metadata (169.254.0.0/16), unspecified, and multicast targets."""
+    return bool(ip_obj.is_link_local or ip_obj.is_unspecified or ip_obj.is_multicast)
+
+
+def _is_local_hostname(
+    hostname: Optional[str],
+    *,
+    trusted_local_hosts: Optional[Sequence[str]] = None,
+) -> bool:
+    """
+    Returns True ONLY for strict loopback hosts (`localhost`, `127.0.0.1`, `::1`)
+    or explicitly allowlisted `AI_TRUSTED_LOCAL_HOSTS`. Never treats arbitrary
+    RFC-1918 LAN IPs or link-local metadata IPs (`169.254.169.254`) as local.
+    """
     if not hostname:
-        return True
+        return False
     host = hostname.strip().lower().rstrip(".")
-    if host in LOCAL_HOSTNAMES or host.endswith(".local"):
+    if host in LOOPBACK_HOSTNAMES:
+        return True
+    trusted = {h.strip().lower().rstrip(".") for h in (trusted_local_hosts or ()) if str(h).strip()}
+    if host in trusted:
+        try:
+            ip_obj = ipaddress.ip_address(host)
+            if _is_blocked_metadata_or_unsafe_ip(ip_obj):
+                return False
+        except ValueError:
+            pass
         return True
     try:
         ip_obj = ipaddress.ip_address(host)
-        return ip_obj.is_loopback or ip_obj.is_private
+        if _is_blocked_metadata_or_unsafe_ip(ip_obj):
+            return False
+        return bool(ip_obj.is_loopback)
     except ValueError:
         return False
 
 
-def classify_provider_locality(provider: BaseAIProvider, base_url: Optional[str] = None) -> str:
+def validate_ai_endpoint_url(
+    url: str,
+    *,
+    allow_external: bool = False,
+    trusted_local_hosts: Optional[Iterable[str]] = None,
+    provider_name: str = "openai_compatible",
+) -> str:
     """
-    Determines whether a BaseAIProvider communicates with a local endpoint
-    or an external network host.
+    Validates AI provider endpoint URL against SSRF, dangerous schemes,
+    cloud metadata / link-local ranges, DNS resolution to blocked IPs, and
+    external transmission policy.
+    """
+    raw = (url or "").strip()
+    parsed = urlparse(raw)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in {"http", "https"}:
+        raise AIProviderError(
+            f"Unsupported AI endpoint URL scheme '{parsed.scheme}'. Only HTTP/HTTPS are allowed.",
+            provider_name=provider_name,
+            error_code="AI_UNSAFE_ENDPOINT_URL",
+        )
+
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname:
+        raise AIProviderError(
+            "AI endpoint URL is missing a valid hostname.",
+            provider_name=provider_name,
+            error_code="AI_UNSAFE_ENDPOINT_URL",
+        )
+
+    trusted_list = [str(h).strip().lower() for h in (trusted_local_hosts or ()) if str(h).strip()]
+
+    # 1. Literal IP check (blocks 169.254.169.254, 0.0.0.0, fe80::, etc. unconditionally)
+    literal_ip: Optional[ipaddress._BaseAddress] = None
+    try:
+        literal_ip = ipaddress.ip_address(hostname)
+    except ValueError:
+        literal_ip = None
+
+    if literal_ip is not None:
+        if _is_blocked_metadata_or_unsafe_ip(literal_ip):
+            raise AIProviderError(
+                "AI endpoint IP address is blocked (link-local/metadata/unspecified address).",
+                provider_name=provider_name,
+                error_code="AI_SSRF_BLOCKED",
+            )
+        if literal_ip.is_private and not literal_ip.is_loopback and hostname not in trusted_list:
+            raise AIProviderError(
+                "Private network AI endpoint IP requires explicit AI_TRUSTED_LOCAL_HOSTS allowlist.",
+                provider_name=provider_name,
+                error_code="AI_SSRF_BLOCKED",
+            )
+    elif hostname not in LOOPBACK_HOSTNAMES and hostname not in trusted_list:
+        # 2. DNS resolution guard against SSRF to link-local / private IPs
+        try:
+            addr_info = socket.getaddrinfo(hostname, parsed.port or (443 if scheme == "https" else 80), type=socket.SOCK_STREAM)
+            for _fam, _type, _proto, _canon, sockaddr in addr_info:
+                resolved_ip = ipaddress.ip_address(sockaddr[0])
+                if _is_blocked_metadata_or_unsafe_ip(resolved_ip):
+                    raise AIProviderError(
+                        "AI endpoint hostname resolves to blocked link-local/metadata IP.",
+                        provider_name=provider_name,
+                        error_code="AI_SSRF_BLOCKED",
+                    )
+                if resolved_ip.is_private and not resolved_ip.is_loopback:
+                    raise AIProviderError(
+                        "AI endpoint hostname resolves to untrusted private IP.",
+                        provider_name=provider_name,
+                        error_code="AI_SSRF_BLOCKED",
+                    )
+        except AIProviderError:
+            raise
+        except socket.gaierror:
+            # Offline/test hostnames verified later by caller when allow_external=True
+            pass
+
+    if not _is_local_hostname(hostname, trusted_local_hosts=trusted_list) and not allow_external:
+        raise AIProviderError(
+            "External AI endpoint blocked by privacy policy (AI_ALLOW_EXTERNAL_PROVIDERS is false).",
+            provider_name=provider_name,
+            error_code="AI_EXTERNAL_TRANSMISSION_BLOCKED",
+        )
+    return raw
+
+
+def classify_provider_locality(
+    provider: BaseAIProvider,
+    base_url: Optional[str] = None,
+    *,
+    settings: Optional[Settings] = None,
+) -> str:
+    """
+    Determines whether a BaseAIProvider communicates with a verified loopback/trusted
+    local endpoint or an external network host.
     """
     if provider.provider_name == "null":
         return "local"
@@ -77,8 +193,10 @@ def classify_provider_locality(provider: BaseAIProvider, base_url: Optional[str]
         # In-memory / test providers with no external base_url are treated as local
         return "local"
 
+    cfg = settings if settings is not None else get_settings()
+    trusted = getattr(cfg, "AI_TRUSTED_LOCAL_HOSTS", [])
     parsed = urlparse(str(candidate_url))
-    return "local" if _is_local_hostname(parsed.hostname) else "external"
+    return "local" if _is_local_hostname(parsed.hostname, trusted_local_hosts=trusted) else "external"
 
 
 def redact_sensitive_text(source_text: str, category: Optional[str] = None) -> Tuple[str, List[str]]:
@@ -142,7 +260,16 @@ def enforce_ai_privacy_policy(
     dispatching text to an AI provider. Raises AIProviderError on policy violation.
     """
     cfg = settings if settings is not None else get_settings()
-    locality = classify_provider_locality(provider)
+    base_url = getattr(provider, "_base_url", None)
+    if base_url:
+        validate_ai_endpoint_url(
+            str(base_url),
+            allow_external=bool(getattr(cfg, "AI_ALLOW_EXTERNAL_PROVIDERS", False)),
+            trusted_local_hosts=getattr(cfg, "AI_TRUSTED_LOCAL_HOSTS", []),
+            provider_name=provider.provider_name,
+        )
+
+    locality = classify_provider_locality(provider, settings=cfg)
 
     if locality == "local":
         return source_text, PrivacyAuditSummary(

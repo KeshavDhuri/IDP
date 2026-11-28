@@ -179,14 +179,6 @@ class DocumentService:
         document: Document,
     ) -> Dict[str, Any]:
         """Loads Phase 15 summary metadata (`latest_job`, `extraction_method`, `field_stats`) for a single doc."""
-        res = document_search_service.search_documents(
-            db,
-            document.user_id,
-            archived="all",
-            skip=0,
-            limit=1,
-        )
-        # Lightweight direct lookup for exact single document
         from sqlalchemy import and_, case, func, or_
         from app.models.extraction import DocumentExtraction, ExtractedField
 
@@ -465,17 +457,40 @@ class DocumentService:
 
     def recover_pending_cleanups(self, db: Session, *, limit: int = 50) -> int:
         """
-        Retries deferred filesystem deletions recorded in `storage_cleanup_tasks`.
-        Called safely by worker maintenance passes.
+        Retries deferred filesystem deletions recorded in `storage_cleanup_tasks`
+        with bounded attempt counts and row-level locking across concurrent workers.
         """
+        cfg = get_settings()
+        max_attempts = int(cfg.MAX_STORAGE_CLEANUP_ATTEMPTS)
+
+        # Mark exhausted tasks as failed so transient OS blockers cannot loop forever
+        exhausted = (
+            db.query(StorageCleanupTask)
+            .filter(
+                StorageCleanupTask.status == "pending",
+                StorageCleanupTask.attempt_count >= max_attempts,
+            )
+            .all()
+        )
+        for ex in exhausted:
+            ex.status = "failed"
+            if not ex.last_error:
+                ex.last_error = f"Exceeded maximum cleanup retry attempts ({max_attempts})."
+
         tasks = (
             db.query(StorageCleanupTask)
-            .filter(StorageCleanupTask.status == "pending")
+            .filter(
+                StorageCleanupTask.status == "pending",
+                StorageCleanupTask.attempt_count < max_attempts,
+            )
             .order_by(StorageCleanupTask.id.asc())
+            .with_for_update(skip_locked=True)
             .limit(limit)
             .all()
         )
         if not tasks:
+            if exhausted:
+                db.commit()
             return 0
 
         resolved_count = 0
@@ -491,11 +506,15 @@ class DocumentService:
                 continue
 
             task.attempt_count += 1
-            task.status = cleanup_status
-            task.last_error = last_error
-            if cleanup_status in {"completed", "file_missing"}:
-                task.resolved_at = utcnow_naive()
-                resolved_count += 1
+            if cleanup_status == "pending" and task.attempt_count >= max_attempts:
+                task.status = "failed"
+                task.last_error = (last_error or f"Exhausted {max_attempts} cleanup attempts.")[:450]
+            else:
+                task.status = cleanup_status
+                task.last_error = last_error
+                if cleanup_status in {"completed", "file_missing"}:
+                    task.resolved_at = utcnow_naive()
+                    resolved_count += 1
 
         db.commit()
         return resolved_count

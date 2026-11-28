@@ -21,6 +21,8 @@ from app.schemas.workflow import (
     WorkflowUpdateRequest,
     WorkflowWithDocumentResponse,
 )
+from app.services.document_service import document_service
+from app.services.job_service import job_service
 from app.services.workflow_service import workflow_service
 
 logger = logging.getLogger("idp.api.workflows")
@@ -48,6 +50,8 @@ def execute_document_workflow(
 ) -> WorkflowResponse:
     """Executes or re-evaluates workflow routing for an owned document."""
     logger.info("Workflow execution requested for doc_id=%d by user_id=%d", document_id, current_user.id)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     workflow = workflow_service.execute_workflow(
         db=db,
         document_id=document_id,
@@ -96,6 +100,8 @@ def update_document_workflow(
 ) -> WorkflowResponse:
     """Updates workflow status or assigned queue for an owned document."""
     logger.info("Workflow update requested for doc_id=%d by user_id=%d", document_id, current_user.id)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     workflow = workflow_service.update_workflow(
         db=db,
         document_id=document_id,

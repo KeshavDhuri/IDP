@@ -11,6 +11,7 @@ from app.models.classification import DocumentClassification
 from app.models.workflow import DocumentWorkflow, WorkflowHistory
 from app.models.job import ProcessingJob, ProcessingJobStage
 from app.models.search import DocumentSearchIndex, StorageCleanupTask
+from app.models.export import ExportHistory
 
 __all__ = [
     "Base",
@@ -26,4 +27,5 @@ __all__ = [
     "ProcessingJobStage",
     "DocumentSearchIndex",
     "StorageCleanupTask",
+    "ExportHistory",
 ]

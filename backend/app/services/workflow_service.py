@@ -6,7 +6,7 @@ validation, queue summaries, human review integration, and audit logging.
 import time
 import logging
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
@@ -150,6 +150,7 @@ class WorkflowService:
         document_id: int,
         user_id: int,
         force: bool = False,
+        lease_check: Optional[Callable[[], None]] = None,
     ) -> DocumentWorkflow:
         """
         Evaluates workflow routing rules for a document and persists or updates
@@ -341,13 +342,16 @@ class WorkflowService:
                 )
             )
 
-            db.commit()
-            db.refresh(workflow)
+            db.flush()
             try:
                 from app.services.document_search_service import document_search_service
-                document_search_service.sync_document_index(db, document.id, commit=True)
+                document_search_service.sync_document_index(db, document.id, commit=False)
             except Exception:
                 pass
+            if lease_check is not None:
+                lease_check()
+            db.commit()
+            db.refresh(workflow)
             logger.info(
                 "Workflow executed for doc_id=%d: status='%s', queue='%s' (%sms)",
                 document.id,
@@ -359,6 +363,8 @@ class WorkflowService:
 
         except Exception as exc:
             db.rollback()
+            if exc.__class__.__name__ == "StaleWorkerLeaseError":
+                raise
             duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
             error_message = exc.message if isinstance(exc, AppException) else str(exc)
 

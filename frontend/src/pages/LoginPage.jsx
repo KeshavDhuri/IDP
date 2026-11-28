@@ -48,10 +48,13 @@ export function LoginPage() {
     }
   };
 
-  // Helper for fast demo testing
+  // Development-only convenience prefill (never bundles real credentials in production builds)
+  const demoEmail = import.meta.env.DEV ? (import.meta.env.VITE_DEMO_EMAIL || 'demo@idp.local') : '';
+  const demoPassword = import.meta.env.DEV ? (import.meta.env.VITE_DEMO_PASSWORD || '') : '';
   const handleFillDemo = () => {
-    setEmail('keshavdhuri242004@gmail.com');
-    setPassword('DemoPassword123!');
+    if (!import.meta.env.DEV) return;
+    setEmail(demoEmail);
+    if (demoPassword) setPassword(demoPassword);
   };
 
   return (
@@ -151,19 +154,21 @@ export function LoginPage() {
             </Button>
           </form>
 
-          {/* Demo Helper */}
+          {/* Security Badge & Dev Helper */}
           <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               JWT Secured
             </span>
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className="text-brand-400 hover:text-brand-300 font-medium transition-colors"
-            >
-              Fill Sample Credentials
-            </button>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={handleFillDemo}
+                className="text-brand-400 hover:text-brand-300 font-medium transition-colors"
+              >
+                Fill Dev Placeholder
+              </button>
+            )}
           </div>
         </Card>
       </div>

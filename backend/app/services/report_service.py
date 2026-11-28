@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.exceptions import ValidationException
+from app.exporters.base import sanitize_spreadsheet_cell
 from app.models.classification import DocumentClassification
 from app.models.document import Document
 from app.models.extraction import DocumentExtraction, ExtractedField
@@ -347,13 +348,14 @@ class ReportService:
         buffer = io.StringIO()
         writer = csv.writer(buffer)
 
-        writer.writerow(headers)
+        writer.writerow([sanitize_spreadsheet_cell(h, preserve_numbers=False) for h in headers])
         yield buffer.getvalue()
         buffer.seek(0)
         buffer.truncate(0)
 
         for row in self._iter_report_rows(db, user_id, report_type, date_filter):
-            writer.writerow(row)
+            safe_row = [sanitize_spreadsheet_cell(cell, preserve_numbers=False) for cell in row]
+            writer.writerow(safe_row)
             yield buffer.getvalue()
             buffer.seek(0)
             buffer.truncate(0)

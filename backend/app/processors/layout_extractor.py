@@ -807,6 +807,13 @@ class LayoutExtractor:
             ) from exc
 
         try:
+            cfg = get_settings()
+            if getattr(doc, "is_encrypted", False) or getattr(doc, "needs_pass", False):
+                raise LayoutExtractionError(
+                    f"Encrypted or password-protected PDF '{path.name}' is not supported.",
+                    error_code="INVALID_PDF",
+                )
+
             total_pages = len(doc)
             if total_pages == 0:
                 return LayoutDocument(
@@ -814,6 +821,12 @@ class LayoutExtractor:
                     pages=[],
                     extraction_method="pymupdf",
                     metadata={"source_file": path.name, "warnings": ["PDF contains 0 pages."]},
+                )
+
+            if total_pages > int(cfg.MAX_PDF_PAGES):
+                raise LayoutExtractionError(
+                    f"PDF page count ({total_pages}) exceeds layout page limit ({cfg.MAX_PDF_PAGES}).",
+                    error_code="PDF_PAGE_LIMIT_EXCEEDED",
                 )
 
             pages: List[LayoutPage] = []
@@ -1013,9 +1026,23 @@ class LayoutExtractor:
                     error_code="UNSUPPORTED_IMAGE_FORMAT",
                 )
             try:
+                cfg = get_settings()
                 image = Image.open(str(path))
+                if (int(image.width) * int(image.height)) > int(cfg.MAX_IMAGE_PIXELS):
+                    image.close()
+                    raise LayoutExtractionError(
+                        f"Image dimensions ({image.width}x{image.height}) exceed safe pixel limit.",
+                        error_code="IMAGE_PIXEL_LIMIT_EXCEEDED",
+                    )
                 image.load()
                 opened_locally = True
+            except LayoutExtractionError:
+                raise
+            except Image.DecompressionBombError as exc:
+                raise LayoutExtractionError(
+                    f"Image '{path.name}' exceeds maximum pixel limit: {exc}",
+                    error_code="IMAGE_PIXEL_LIMIT_EXCEEDED",
+                ) from exc
             except (UnidentifiedImageError, OSError, ValueError) as exc:
                 raise LayoutExtractionError(
                     f"Invalid or corrupted image file '{path.name}': {exc}",

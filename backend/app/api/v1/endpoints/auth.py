@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.rate_limit import rate_limit
 from app.core.security import get_password_hash, verify_password, create_access_token
 from app.core.exceptions import AppException, AuthenticationException, ValidationException
 from app.database.session import get_db
@@ -17,6 +18,9 @@ from app.api.deps import get_current_active_user
 settings = get_settings()
 router = APIRouter()
 
+# Precomputed bcrypt hash used for constant-time dummy verification on unknown emails
+_DUMMY_BCRYPT_HASH = get_password_hash("idp-constant-time-timing-guard-password-2026")
+
 
 @router.post(
     "/register",
@@ -24,6 +28,7 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
     summary="Register New User",
     description="Registers a new user account with hashed credentials and returns the created profile.",
+    dependencies=[Depends(rate_limit(scope="auth_register", setting_attr="RATE_LIMIT_AUTH_PER_MINUTE", key_by="ip"))],
 )
 def register(
     payload: UserRegisterRequest,
@@ -39,7 +44,7 @@ def register(
             message="A user with this email address already exists.",
             status_code=status.HTTP_400_BAD_REQUEST,
             error_code="EMAIL_ALREADY_EXISTS",
-            details={"email": payload.email},
+            details={},
         )
 
     # Hash password securely
@@ -63,6 +68,7 @@ def register(
     response_model=TokenResponse,
     status_code=status.HTTP_200_OK,
     summary="User Login",
+    dependencies=[Depends(rate_limit(scope="auth_login", setting_attr="RATE_LIMIT_AUTH_PER_MINUTE", key_by="ip"))],
     description=(
         "Authenticates credentials and returns a signed JWT access token. "
         "Supports both JSON request bodies ({'email': '...', 'password': '...'}) "
@@ -170,8 +176,10 @@ async def login(
     normalized_email = str(email).strip().lower()
     user = db.query(User).filter(User.email == normalized_email).first()
 
-    # Verify user and password hash in constant time
-    if not user or not verify_password(str(password), user.hashed_password):
+    # Verify user and password hash in constant time (including dummy hash when user absent)
+    candidate_hash = user.hashed_password if user else _DUMMY_BCRYPT_HASH
+    password_ok = verify_password(str(password), candidate_hash)
+    if not user or not password_ok:
         raise AuthenticationException(
             message="Invalid email or password",
             details={},
@@ -181,7 +189,7 @@ async def login(
     if not user.is_active:
         raise AuthenticationException(
             message="User account is deactivated. Please contact support.",
-            details={"email": user.email},
+            details={},
         )
 
     # Issue JWT access token

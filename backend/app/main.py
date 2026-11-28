@@ -47,9 +47,26 @@ def create_application() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        expose_headers=["X-Request-ID", "X-Process-Time-MS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Accept",
+            "Origin",
+            "X-Requested-With",
+            "X-Request-ID",
+        ],
+        expose_headers=[
+            "X-Request-ID",
+            "X-Process-Time-MS",
+            "Content-Disposition",
+            "Retry-After",
+            "X-Export-Id",
+            "X-Export-Document-Count",
+            "X-Export-Record-Count",
+            "X-Export-Omitted-Count",
+            "X-Export-Warning-Count",
+        ],
     )
 
     # 3. Register Global Exception Handlers

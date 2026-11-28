@@ -85,6 +85,7 @@ class AIProviderRegistry:
                 api_key=api_key,
                 timeout_seconds=timeout_seconds,
                 max_retries=max_retries,
+                max_response_bytes=int(getattr(cfg, "AI_MAX_RESPONSE_BYTES", 1_048_576)),
                 enabled=True,
                 provider_label=provider_key,
             )

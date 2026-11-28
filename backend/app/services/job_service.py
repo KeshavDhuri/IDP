@@ -509,6 +509,7 @@ class JobService:
                 ProcessingJob.lease_expires_at.isnot(None),
                 ProcessingJob.lease_expires_at < cur_time,
             )
+            .with_for_update(skip_locked=True)
             .all()
         )
         recovered = 0
@@ -720,7 +721,46 @@ class JobService:
             return False, False
         if job.status not in {JobStatus.RUNNING.value, JobStatus.CANCELLING.value}:
             return False, bool(job.cancellation_requested)
+        if job.lease_expires_at is not None and job.lease_expires_at < utcnow_naive():
+            return False, bool(job.cancellation_requested or job.status == JobStatus.CANCELLING.value)
         return True, bool(job.cancellation_requested or job.status == JobStatus.CANCELLING.value)
+
+    def acquire_lease_fence(
+        self,
+        db: Session,
+        job_id: int,
+        worker_id: str,
+        *,
+        lease_seconds: Optional[float] = None,
+    ) -> bool:
+        """
+        Transactionally fences a domain commit in the caller's open DB transaction.
+        Executes a conditional UPDATE on `processing_jobs` requiring active ownership
+        and an unexpired lease, acquiring an InnoDB row lock held until `db.commit()`.
+        Returns True iff this worker still owns a valid lease; False otherwise.
+        """
+        cfg = get_settings()
+        lease_dur = float(lease_seconds if lease_seconds is not None else cfg.JOB_LEASE_TIMEOUT_SECONDS)
+        now = utcnow_naive()
+        lease_exp = now + timedelta(seconds=lease_dur)
+
+        updated = (
+            db.query(ProcessingJob)
+            .filter(
+                ProcessingJob.id == job_id,
+                ProcessingJob.worker_id == worker_id,
+                ProcessingJob.status.in_([JobStatus.RUNNING.value, JobStatus.CANCELLING.value]),
+                (ProcessingJob.lease_expires_at.is_(None) | (ProcessingJob.lease_expires_at >= now)),
+            )
+            .update(
+                {
+                    ProcessingJob.heartbeat_at: now,
+                    ProcessingJob.lease_expires_at: lease_exp,
+                },
+                synchronize_session=False,
+            )
+        )
+        return updated == 1
 
 
 job_service = JobService()

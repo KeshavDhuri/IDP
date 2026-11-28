@@ -6,7 +6,7 @@ manages document status lifecycle, execution timing, processing audit logs, and 
 import time
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings, BACKEND_ROOT
@@ -31,26 +31,35 @@ class DocumentProcessorService:
     def resolve_file_path(self, document: Document) -> Path:
         """
         Locates the physical file on disk using current storage directory
-        or saved database file_path.
+        or saved relative storage path, rejecting directory traversal and
+        symlinks escaping managed storage roots.
         """
-        # 1. Primary path from current active storage directory
-        candidate = storage_service.storage_dir / document.stored_filename
+        # 1. Validated path inside current active storage directory
+        candidate = storage_service.resolve_safe_document_path(
+            document.stored_filename,
+            document.file_path,
+        )
         if candidate.exists() and candidate.is_file():
             return candidate
 
-        # 2. Secondary fallback from relative backend root
-        candidate_rel = BACKEND_ROOT / document.file_path
-        if candidate_rel.exists() and candidate_rel.is_file():
-            return candidate_rel
-
-        # 3. Absolute path fallback
-        candidate_abs = Path(document.file_path)
-        if candidate_abs.exists() and candidate_abs.is_file():
-            return candidate_abs
+        # 2. Secondary fallback strictly inside BACKEND_ROOT (non-symlink containment check)
+        if document.file_path and ".." not in str(document.file_path):
+            backend_root = BACKEND_ROOT.resolve(strict=False)
+            candidate_rel = BACKEND_ROOT / document.file_path
+            if candidate_rel.is_symlink():
+                target = candidate_rel.resolve(strict=False)
+                target.relative_to(backend_root)
+            resolved_rel = candidate_rel.resolve(strict=False)
+            try:
+                resolved_rel.relative_to(backend_root)
+                if resolved_rel.exists() and resolved_rel.is_file():
+                    return candidate_rel
+            except ValueError:
+                pass
 
         raise FileNotFoundError(
             f"Physical file for document {document.id} not found on disk. "
-            f"Expected at: {candidate}"
+            f"Expected inside managed storage."
         )
 
     def process_document(
@@ -58,6 +67,7 @@ class DocumentProcessorService:
         db: Session,
         document_id: int,
         user_id: int,
+        lease_check: Optional[Callable[[], None]] = None,
     ) -> ProcessDocumentResponse:
         """
         Executes raw text extraction on the target document.
@@ -93,8 +103,10 @@ class DocumentProcessorService:
                 details={"document_id": document_id},
             ) from fnf_err
 
-        # 3. Update status to 'processing'
+        # 3. Update status to 'processing' (fenced if called from worker job)
         document.status = "processing"
+        if lease_check is not None:
+            lease_check()
         db.commit()
 
         start_time = time.perf_counter()
@@ -183,15 +195,17 @@ class DocumentProcessorService:
             )
             db.add(log)
 
-            # 6. Mark document status as completed
+            # 6. Mark document status as completed & stage search index inside the same fenced transaction
             document.status = "completed"
-            db.commit()
-
+            db.flush()
             try:
                 from app.services.document_search_service import document_search_service
-                document_search_service.sync_document_index(db, document.id, commit=True)
+                document_search_service.sync_document_index(db, document.id, commit=False)
             except Exception:
                 pass
+            if lease_check is not None:
+                lease_check()
+            db.commit()
 
             logger.info("Processing completed successfully for doc_id=%d (%sms)", document.id, duration_ms)
 
@@ -207,6 +221,8 @@ class DocumentProcessorService:
 
         except Exception as exc:
             db.rollback()
+            if exc.__class__.__name__ == "StaleWorkerLeaseError":
+                raise
             duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
             # Mark document status as failed and persist error log

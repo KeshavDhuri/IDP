@@ -32,7 +32,12 @@ from app.models.extraction import DocumentExtraction, ExtractedField
 from app.models.job import ProcessingJob
 from app.models.search import DocumentSearchIndex
 from app.models.workflow import DocumentWorkflow
-from app.processors.ai.privacy import redact_sensitive_text
+from app.processors.ai.privacy import (
+    AADHAAR_STANDALONE_RE,
+    PAN_STANDALONE_RE,
+    SSN_STANDALONE_RE,
+    redact_sensitive_text,
+)
 from app.processors.extraction import locate_source_page
 from app.schemas.document import SearchMatchMetadata
 from app.services.job_service import ACTIVE_JOB_STATUSES, SUPPORTED_JOB_STATUSES
@@ -285,6 +290,13 @@ def parse_search_query(raw_query: Optional[str]) -> ParsedSearchQuery:
         if phrase.startswith('"') and phrase.endswith('"') and len(phrase) >= 2:
             phrase = phrase[1:-1].strip()
         if phrase:
+            if (
+                SSN_STANDALONE_RE.fullmatch(phrase)
+                or PAN_STANDALONE_RE.fullmatch(phrase)
+                or AADHAAR_STANDALONE_RE.fullmatch(phrase)
+            ):
+                tokens.append(SearchToken(kind="sensitive_blocked", key=None, value=phrase))
+                continue
             tokens.append(SearchToken(kind="free_text", key=None, value=phrase))
             highlights.append(phrase)
 
@@ -354,6 +366,7 @@ class DocumentSearchService:
         if cls_rec and cls_rec.matched_keywords:
             meta_parts.extend(str(k) for k in cls_rec.matched_keywords if k)
         metadata_text = " | ".join(p.strip() for p in meta_parts if p and str(p).strip())
+        metadata_text = sanitize_text_for_search(metadata_text)
 
         field_parts: List[str] = []
         sensitive_secrets: List[str] = []
@@ -366,7 +379,13 @@ class DocumentSearchService:
             )
             for f in fields:
                 fname_lower = (f.field_name or "").strip().lower()
-                if f.is_sensitive or fname_lower in SENSITIVE_FIELD_NAMES:
+                doc_cat_lower = (document.document_type or "").strip().lower()
+                is_sens_field = (
+                    f.is_sensitive
+                    or fname_lower in SENSITIVE_FIELD_NAMES
+                    or (doc_cat_lower == "identity_document" and fname_lower == "document_number")
+                )
+                if is_sens_field:
                     if f.original_value:
                         sensitive_secrets.append(f.original_value)
                     # Do NOT index masked digits/values of sensitive fields
@@ -413,15 +432,30 @@ class DocumentSearchService:
             .first()
         )
         if idx_row is None:
-            idx_row = DocumentSearchIndex(
-                document_id=document.id,
-                user_id=document.user_id,
-                metadata_text=metadata_text,
-                fields_text=fields_text,
-                sanitized_text=sanitized_text,
-                source_signature=sig,
-            )
-            db.add(idx_row)
+            try:
+                with db.begin_nested():
+                    idx_row = DocumentSearchIndex(
+                        document_id=document.id,
+                        user_id=document.user_id,
+                        metadata_text=metadata_text,
+                        fields_text=fields_text,
+                        sanitized_text=sanitized_text,
+                        source_signature=sig,
+                    )
+                    db.add(idx_row)
+                    db.flush()
+            except Exception:
+                # Concurrent transaction created index row first; update idempotently
+                idx_row = (
+                    db.query(DocumentSearchIndex)
+                    .filter(DocumentSearchIndex.document_id == document.id)
+                    .first()
+                )
+                if idx_row is not None:
+                    idx_row.metadata_text = metadata_text
+                    idx_row.fields_text = fields_text
+                    idx_row.sanitized_text = sanitized_text
+                    idx_row.source_signature = sig
         elif idx_row.source_signature != sig:
             idx_row.metadata_text = metadata_text
             idx_row.fields_text = fields_text
@@ -441,38 +475,73 @@ class DocumentSearchService:
             synchronize_session=False
         )
 
-    def ensure_user_indexes_synced(self, db: Session, user_id: int) -> None:
+    def ensure_user_indexes_synced(
+        self,
+        db: Session,
+        user_id: int,
+        *,
+        force_full_check: bool = False,
+    ) -> int:
         """
-        Ensures owned documents have up-to-date `DocumentSearchIndex` entries,
-        catching rows inserted directly in tests or external scripts without extra table scans.
+        Incrementally synchronizes missing or stale `DocumentSearchIndex` entries.
+        Uses a single indexed LEFT JOIN to skip already-synced documents during normal
+        queries instead of rescanning and re-hashing the entire user corpus per search.
+        Returns the count of index rows created or updated.
         """
-        docs = db.query(Document).filter(Document.user_id == user_id).all()
-        if not docs:
-            return
-        doc_ids = [d.id for d in docs]
-        existing_rows = {
-            r.document_id: r
-            for r in db.query(DocumentSearchIndex)
-            .filter(DocumentSearchIndex.document_id.in_(doc_ids))
-            .all()
-        }
-        changed = False
-        for doc in docs:
-            existing = existing_rows.get(doc.id)
-            if existing is None:
-                self.sync_document_index(db, doc.id, commit=False)
-                changed = True
-                continue
-            # Check lightweight extraction/field freshness
-            metadata_text, fields_text, sanitized_text, sig = self.build_index_payload(db, doc)
-            if existing.source_signature != sig:
-                existing.metadata_text = metadata_text
-                existing.fields_text = fields_text
-                existing.sanitized_text = sanitized_text
-                existing.source_signature = sig
-                changed = True
-        if changed:
+        if force_full_check:
+            docs = db.query(Document).filter(Document.user_id == user_id).all()
+            if not docs:
+                return 0
+            doc_ids = [d.id for d in docs]
+            existing_rows = {
+                r.document_id: r
+                for r in db.query(DocumentSearchIndex)
+                .filter(DocumentSearchIndex.document_id.in_(doc_ids))
+                .all()
+            }
+            updated_count = 0
+            for doc in docs:
+                existing = existing_rows.get(doc.id)
+                if existing is None:
+                    self.sync_document_index(db, doc.id, commit=False)
+                    updated_count += 1
+                    continue
+                metadata_text, fields_text, sanitized_text, sig = self.build_index_payload(db, doc)
+                if existing.source_signature != sig:
+                    existing.metadata_text = metadata_text
+                    existing.fields_text = fields_text
+                    existing.sanitized_text = sanitized_text
+                    existing.source_signature = sig
+                    updated_count += 1
+            if updated_count:
+                db.commit()
+            return updated_count
+
+        stale_or_missing_ids = [
+            r[0]
+            for r in (
+                db.query(Document.id)
+                .outerjoin(DocumentSearchIndex, DocumentSearchIndex.document_id == Document.id)
+                .filter(
+                    Document.user_id == user_id,
+                    or_(
+                        DocumentSearchIndex.id.is_(None),
+                        Document.updated_at > DocumentSearchIndex.updated_at,
+                    ),
+                )
+                .all()
+            )
+        ]
+        if not stale_or_missing_ids:
+            return 0
+
+        synced = 0
+        for did in stale_or_missing_ids:
+            if self.sync_document_index(db, did, commit=False) is not None:
+                synced += 1
+        if synced:
             db.commit()
+        return synced
 
     def _build_token_predicate(
         self,
@@ -612,6 +681,9 @@ class DocumentSearchService:
         parsed_query: ParsedSearchQuery,
         search_scope: str,
         relevance_score: Optional[float],
+        *,
+        idx_row: Optional[DocumentSearchIndex] = None,
+        non_sensitive_fields: Optional[List[ExtractedField]] = None,
     ) -> Optional[SearchMatchMetadata]:
         """Builds privacy-safe contextual match metadata for a matching document."""
         if parsed_query.is_empty:
@@ -622,7 +694,8 @@ class DocumentSearchService:
         if not terms:
             return None
 
-        idx_row = document.search_index
+        if idx_row is None:
+            idx_row = document.search_index
         effective_name = document.display_name or document.filename
 
         def _extract_excerpt(text_val: str, term: str, window: int = 150) -> Optional[str]:
@@ -655,24 +728,33 @@ class DocumentSearchService:
 
         # 2. Structured field match (non-sensitive only!)
         if search_scope in {"all", "fields"}:
-            ext_row = (
-                db.query(DocumentExtraction)
-                .filter(DocumentExtraction.document_id == document.id)
-                .order_by(DocumentExtraction.id.desc())
-                .first()
-            )
-            if ext_row is not None:
-                fields = (
-                    db.query(ExtractedField)
-                    .filter(
-                        ExtractedField.extraction_id == ext_row.id,
-                        ExtractedField.is_sensitive.is_(False),
-                    )
-                    .order_by(ExtractedField.id.asc())
-                    .all()
+            fields: List[ExtractedField] = []
+            if non_sensitive_fields is not None:
+                fields = non_sensitive_fields
+            else:
+                ext_row = (
+                    db.query(DocumentExtraction)
+                    .filter(DocumentExtraction.document_id == document.id)
+                    .order_by(DocumentExtraction.id.desc())
+                    .first()
                 )
+                if ext_row is not None:
+                    fields = (
+                        db.query(ExtractedField)
+                        .filter(
+                            ExtractedField.extraction_id == ext_row.id,
+                            ExtractedField.is_sensitive.is_(False),
+                        )
+                        .order_by(ExtractedField.id.asc())
+                        .all()
+                    )
+            if fields:
                 for f in fields:
-                    if (f.field_name or "").strip().lower() in SENSITIVE_FIELD_NAMES:
+                    fname_lower = (f.field_name or "").strip().lower()
+                    if fname_lower in SENSITIVE_FIELD_NAMES or (
+                        (document.document_type or "").strip().lower() == "identity_document"
+                        and fname_lower == "document_number"
+                    ):
                         continue
                     combined = " ".join(
                         p
@@ -1202,7 +1284,38 @@ class DocumentSearchService:
                 field_stats[doc_id] = (int(total_f or 0), int(rev_f or 0), bool(edit_f and int(edit_f) > 0))
 
         search_matches: Dict[int, Optional[SearchMatchMetadata]] = {}
-        if not parsed_query.is_empty:
+        if not parsed_query.is_empty and page_doc_ids:
+            # Batch-load search indexes & latest non-sensitive fields for the page to eliminate N+1 queries
+            page_indexes = {
+                idx.document_id: idx
+                for idx in db.query(DocumentSearchIndex)
+                .filter(DocumentSearchIndex.document_id.in_(page_doc_ids))
+                .all()
+            }
+            page_fields_by_doc: Dict[int, List[ExtractedField]] = {did: [] for did in page_doc_ids}
+            if norm_scope in {"all", "fields"}:
+                latest_ext_rows = (
+                    db.query(DocumentExtraction.document_id, func.max(DocumentExtraction.id))
+                    .filter(DocumentExtraction.document_id.in_(page_doc_ids))
+                    .group_by(DocumentExtraction.document_id)
+                    .all()
+                )
+                ext_to_doc = {ext_id: doc_id for doc_id, ext_id in latest_ext_rows if ext_id is not None}
+                if ext_to_doc:
+                    ef_rows = (
+                        db.query(ExtractedField)
+                        .filter(
+                            ExtractedField.extraction_id.in_(list(ext_to_doc.keys())),
+                            ExtractedField.is_sensitive.is_(False),
+                        )
+                        .order_by(ExtractedField.id.asc())
+                        .all()
+                    )
+                    for ef in ef_rows:
+                        d_id = ext_to_doc.get(ef.extraction_id)
+                        if d_id is not None:
+                            page_fields_by_doc[d_id].append(ef)
+
             for d in documents:
                 search_matches[d.id] = self._compute_match_evidence(
                     db,
@@ -1210,6 +1323,8 @@ class DocumentSearchService:
                     parsed_query,
                     norm_scope,
                     scores_by_id.get(d.id),
+                    idx_row=page_indexes.get(d.id),
+                    non_sensitive_fields=page_fields_by_doc.get(d.id, []),
                 )
 
         return {

@@ -11,12 +11,24 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Dict, List, Optional, Tuple
 
 from app.core.config import get_settings
-from app.processors.extraction.base import mask_sensitive_identifier, parse_amount, parse_date_iso
+from app.processors.extraction.base import (
+    mask_sensitive_identifier,
+    parse_amount_decimal,
+    parse_date_iso,
+)
 from app.processors.extraction.evidence_verifier import clamp_confidence
 from app.processors.field_extractors.base import ExtractionResult
+
+MONEY_TOLERANCE = Decimal("0.05")
+CENT_QUANT = Decimal("0.01")
+
+
+def _q2(val: Decimal) -> Decimal:
+    return val.quantize(CENT_QUANT, rounding=ROUND_HALF_UP)
 
 settings = get_settings()
 
@@ -63,19 +75,19 @@ class SharedDomainValidator:
     def _by_name(results: List[ExtractionResult]) -> Dict[str, ExtractionResult]:
         return {r.field_name: r for r in results}
 
-    def _validate_non_negative_amount(self, res: Optional[ExtractionResult], label: str, errors: List[str]) -> Optional[float]:
+    def _validate_non_negative_amount(self, res: Optional[ExtractionResult], label: str, errors: List[str]) -> Optional[Decimal]:
         if res is None:
             return None
-        val = parse_amount(res.extracted_value or "")
+        val = parse_amount_decimal(res.extracted_value or "")
         if val is None:
             self._fail(res, f"{label} is not a valid numeric value.", confidence_cap=0.45)
             errors.append(res.validation_message or "")
             return None
-        if val < 0:
-            self._fail(res, f"{label} cannot be negative ({val:.2f}).", confidence_cap=0.45)
+        if val < Decimal("0"):
+            self._fail(res, f"{label} cannot be negative ({_q2(val):.2f}).", confidence_cap=0.45)
             errors.append(res.validation_message or "")
             return val
-        res.extracted_value = f"{val:.2f}"
+        res.extracted_value = f"{_q2(val):.2f}"
         return val
 
     def _validate_iso_date(self, res: Optional[ExtractionResult], label: str, errors: List[str]) -> Optional[date]:
@@ -112,11 +124,11 @@ class SharedDomainValidator:
             line_items = [r for r in line_res.structured_value if isinstance(r, dict)]
             math_issues = 0
             for item in line_items:
-                qty = parse_amount(str(item.get("quantity", "")))
-                unit_p = parse_amount(str(item.get("unit_price", "")))
-                line_tot = parse_amount(str(item.get("line_total", "")))
+                qty = parse_amount_decimal(item.get("quantity", ""))
+                unit_p = parse_amount_decimal(item.get("unit_price", ""))
+                line_tot = parse_amount_decimal(item.get("line_total", ""))
                 if qty is not None and unit_p is not None and line_tot is not None:
-                    if abs((qty * unit_p) - line_tot) > 0.05:
+                    if abs((qty * unit_p) - line_tot) > MONEY_TOLERANCE:
                         math_issues += 1
             if math_issues > 0:
                 msg = "One or more line item totals do not match quantity x unit_price."
@@ -133,27 +145,28 @@ class SharedDomainValidator:
         disc_val = self._validate_non_negative_amount(disc_res, "Discount", errors)
         tot_val = self._validate_non_negative_amount(tot_res, "Total amount", errors)
 
-        if sub_res and sub_val is not None and sub_val >= 0 and line_items:
-            line_totals = [parse_amount(str(i.get("line_total", ""))) for i in line_items]
+        zero = Decimal("0.00")
+        if sub_res and sub_val is not None and sub_val >= zero and line_items:
+            line_totals = [parse_amount_decimal(i.get("line_total", "")) for i in line_items]
             if all(lt is not None for lt in line_totals):
-                items_sum = round(sum(lt for lt in line_totals if lt is not None), 2)
-                if abs(items_sum - sub_val) > 0.05:
-                    msg = f"Subtotal ({sub_val:.2f}) differs from sum of line items ({items_sum:.2f})."
+                items_sum = _q2(sum((lt for lt in line_totals if lt is not None), zero))
+                if abs(items_sum - sub_val) > MONEY_TOLERANCE:
+                    msg = f"Subtotal ({_q2(sub_val):.2f}) differs from sum of line items ({items_sum:.2f})."
                     self._fail(sub_res, msg, confidence_cap=0.55)
                     errors.append(msg)
                 elif sub_res.is_validated:
                     self._pass_reconciled(sub_res, "Subtotal matches sum of line items.")
 
-        if tot_res and tot_val is not None and tot_val >= 0 and sub_val is not None and sub_val >= 0:
-            expected = round(sub_val + (tax_val or 0.0) - abs(disc_val or 0.0), 2)
-            if abs(expected - tot_val) <= 0.05:
+        if tot_res and tot_val is not None and tot_val >= zero and sub_val is not None and sub_val >= zero:
+            expected = _q2(sub_val + (tax_val if tax_val is not None else zero) - abs(disc_val if disc_val is not None else zero))
+            if abs(expected - tot_val) <= MONEY_TOLERANCE:
                 if tot_res.extraction_method != "hybrid_conflict":
                     self._pass_reconciled(
                         tot_res,
-                        f"Total ({tot_val:.2f}) reconciled with subtotal, tax, and discount.",
+                        f"Total ({_q2(tot_val):.2f}) reconciled with subtotal, tax, and discount.",
                     )
             else:
-                msg = f"Total ({tot_val:.2f}) does not reconcile with expected ({expected:.2f})."
+                msg = f"Total ({_q2(tot_val):.2f}) does not reconcile with expected ({expected:.2f})."
                 self._fail(tot_res, msg, confidence_cap=0.50)
                 errors.append(msg)
 
@@ -167,11 +180,11 @@ class SharedDomainValidator:
             items = [r for r in items_res.structured_value if isinstance(r, dict)]
             item_math_issues = 0
             for it in items:
-                qty = parse_amount(str(it.get("quantity", "")))
-                unit_p = parse_amount(str(it.get("unit_price", "")))
-                tot_p = parse_amount(str(it.get("item_total", "")))
+                qty = parse_amount_decimal(it.get("quantity", ""))
+                unit_p = parse_amount_decimal(it.get("unit_price", ""))
+                tot_p = parse_amount_decimal(it.get("item_total", ""))
                 if qty is not None and unit_p is not None and tot_p is not None:
-                    if abs((qty * unit_p) - tot_p) > 0.05:
+                    if abs((qty * unit_p) - tot_p) > MONEY_TOLERANCE:
                         item_math_issues += 1
             if item_math_issues > 0:
                 self._warn(
@@ -186,19 +199,20 @@ class SharedDomainValidator:
         tot_res = by_name.get("total_amount")
         tot_val = self._validate_non_negative_amount(tot_res, "Total amount", errors)
 
-        if tot_res and tot_val is not None and tot_val >= 0 and items:
-            item_totals = [parse_amount(str(i.get("item_total", ""))) for i in items]
+        zero = Decimal("0.00")
+        if tot_res and tot_val is not None and tot_val >= zero and items:
+            item_totals = [parse_amount_decimal(i.get("item_total", "")) for i in items]
             if all(it is not None for it in item_totals):
-                items_sum = round(sum(it for it in item_totals if it is not None), 2)
-                expected = round(items_sum + (tax_val or 0.0) - abs(disc_val or 0.0), 2)
-                if abs(expected - tot_val) <= 0.05:
+                items_sum = _q2(sum((it for it in item_totals if it is not None), zero))
+                expected = _q2(items_sum + (tax_val if tax_val is not None else zero) - abs(disc_val if disc_val is not None else zero))
+                if abs(expected - tot_val) <= MONEY_TOLERANCE:
                     if tot_res.extraction_method != "hybrid_conflict":
                         self._pass_reconciled(
                             tot_res,
-                            f"Total ({tot_val:.2f}) reconciled with purchased items, tax, and discount.",
+                            f"Total ({_q2(tot_val):.2f}) reconciled with purchased items, tax, and discount.",
                         )
                 else:
-                    msg = f"Receipt total ({tot_val:.2f}) differs from item sum + tax - discount ({expected:.2f})."
+                    msg = f"Receipt total ({_q2(tot_val):.2f}) differs from item sum + tax - discount ({expected:.2f})."
                     self._fail(tot_res, msg, confidence_cap=0.50)
                     errors.append(msg)
 
@@ -220,32 +234,33 @@ class SharedDomainValidator:
         cred_res = by_name.get("total_credits")
         deb_res = by_name.get("total_debits")
 
-        open_val = parse_amount(open_res.extracted_value or "") if open_res else None
+        open_val = parse_amount_decimal(open_res.extracted_value or "") if open_res else None
         if open_res and open_val is None:
             self._fail(open_res, "Opening balance is not numeric.", confidence_cap=0.45)
         elif open_res and open_val is not None:
-            open_res.extracted_value = f"{open_val:.2f}"
+            open_res.extracted_value = f"{_q2(open_val):.2f}"
 
         cred_val = self._validate_non_negative_amount(cred_res, "Total credits", errors)
         deb_val = self._validate_non_negative_amount(deb_res, "Total debits", errors)
-        close_val = parse_amount(close_res.extracted_value or "") if close_res else None
+        close_val = parse_amount_decimal(close_res.extracted_value or "") if close_res else None
         if close_res and close_val is None:
             self._fail(close_res, "Closing balance is not numeric.", confidence_cap=0.45)
         elif close_res and close_val is not None:
-            close_res.extracted_value = f"{close_val:.2f}"
+            close_res.extracted_value = f"{_q2(close_val):.2f}"
 
         # Running balance progression consistency warning across ledger rows
+        zero = Decimal("0.00")
         txn_res = by_name.get("transactions")
         if txn_res and isinstance(txn_res.structured_value, list):
             txns = [t for t in txn_res.structured_value if isinstance(t, dict)]
             ledger_mismatches = 0
             for idx in range(1, len(txns)):
-                prev_bal = parse_amount(str(txns[idx - 1].get("running_balance", "")))
-                cur_bal = parse_amount(str(txns[idx].get("running_balance", "")))
-                deb = parse_amount(str(txns[idx].get("debit_amount", 0))) or 0.0
-                cred = parse_amount(str(txns[idx].get("credit_amount", 0))) or 0.0
+                prev_bal = parse_amount_decimal(txns[idx - 1].get("running_balance", ""))
+                cur_bal = parse_amount_decimal(txns[idx].get("running_balance", ""))
+                deb = parse_amount_decimal(txns[idx].get("debit_amount", 0)) or zero
+                cred = parse_amount_decimal(txns[idx].get("credit_amount", 0)) or zero
                 if prev_bal is not None and cur_bal is not None:
-                    if abs((prev_bal + cred - deb) - cur_bal) > 0.05:
+                    if abs((prev_bal + cred - deb) - cur_bal) > MONEY_TOLERANCE:
                         ledger_mismatches += 1
             if ledger_mismatches > 0:
                 self._warn(
@@ -256,15 +271,15 @@ class SharedDomainValidator:
                 )
 
         if close_res and close_val is not None and open_val is not None and cred_val is not None and deb_val is not None:
-            expected_close = round(open_val + abs(cred_val) - abs(deb_val), 2)
-            if abs(expected_close - close_val) <= 0.05:
+            expected_close = _q2(open_val + abs(cred_val) - abs(deb_val))
+            if abs(expected_close - close_val) <= MONEY_TOLERANCE:
                 if close_res.extraction_method != "hybrid_conflict":
                     self._pass_reconciled(
                         close_res,
-                        f"Closing balance ({close_val:.2f}) reconciled with opening balance, credits, and debits.",
+                        f"Closing balance ({_q2(close_val):.2f}) reconciled with opening balance, credits, and debits.",
                     )
             else:
-                msg = f"Closing balance ({close_val:.2f}) does not reconcile with expected ({expected_close:.2f})."
+                msg = f"Closing balance ({_q2(close_val):.2f}) does not reconcile with expected ({expected_close:.2f})."
                 self._fail(close_res, msg, confidence_cap=0.50)
                 errors.append(msg)
 

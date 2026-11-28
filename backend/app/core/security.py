@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 import bcrypt
 from jose import jwt, JWTError
 
-from app.core.config import get_settings
+from app.core.config import ALLOWED_JWT_ALGORITHMS, get_settings
 from app.core.exceptions import AuthenticationException
 
 settings = get_settings()
@@ -68,18 +68,31 @@ def create_access_token(
 
 def decode_access_token(token: str) -> Dict[str, Any]:
     """
-    Decodes and validates a JWT access token signature and expiration.
-    Raises AuthenticationException on malformed or expired tokens.
+    Decodes and validates a JWT access token signature, algorithm, claims, and expiration.
+    Raises AuthenticationException on malformed, non-access, or expired tokens.
     """
+    algo = (settings.ALGORITHM or "HS256").strip().upper()
+    if algo not in ALLOWED_JWT_ALGORITHMS:
+        raise AuthenticationException(
+            message="Unsupported authentication token algorithm",
+            details={},
+        )
     try:
         payload = jwt.decode(
             token,
             settings.SECRET_KEY,
-            algorithms=[settings.ALGORITHM],
+            algorithms=[algo],
+            options={"require": ["exp", "sub"]},
         )
-        return payload
     except JWTError as exc:
         raise AuthenticationException(
             message="Invalid, expired, or malformed authentication token",
-            details={"error": str(exc)},
+            details={},
         ) from exc
+
+    if payload.get("type") != "access_token":
+        raise AuthenticationException(
+            message="Invalid authentication token type",
+            details={},
+        )
+    return payload

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { documentsApi, workflowsApi, jobsApi } from '../services/api';
 import { DocumentTable } from '../components/documents/DocumentTable';
+import { ExportDialog } from '../components/exports/ExportDialog';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
@@ -72,6 +73,7 @@ export function DocumentsPage() {
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
+  const [exportDialogScope, setExportDialogScope] = useState(null);
 
   const toast = useToast();
   const navigate = useNavigate();
@@ -462,6 +464,7 @@ export function DocumentsPage() {
         onToggleSelectPage={handleToggleSelectPage}
         onClearSelection={() => setSelectedIds([])}
         onBulkAction={handleBulkAction}
+        onOpenExport={(sc) => setExportDialogScope(sc)}
         isBulkLoading={isBulkLoading}
         bulkSummary={bulkSummary}
         onDismissBulkSummary={() => setBulkSummary(null)}
@@ -575,6 +578,26 @@ export function DocumentsPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Structured Data Export Dialog */}
+      <ExportDialog
+        isOpen={Boolean(exportDialogScope)}
+        onClose={() => setExportDialogScope(null)}
+        initialScope={exportDialogScope || 'filtered'}
+        selectedIds={selectedIds}
+        activeFilters={(() => {
+          const p = buildApiParams();
+          delete p.skip;
+          delete p.limit;
+          delete p.archived;
+          return p;
+        })()}
+        matchingCount={total}
+        defaultCategory={filters.document_type || ''}
+        hasUnreviewedWarning={documents.some(
+          (d) => d.classification_needs_review || (d.fields_needing_review_count || 0) > 0
+        )}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@ V1 API Router Aggregator.
 Combines all v1 endpoint modules into a single modular router.
 """
 from fastapi import APIRouter
-from app.api.v1.endpoints import health, auth, documents, workflows, analytics, jobs
+from app.api.v1.endpoints import health, auth, documents, workflows, analytics, jobs, data_exports
 
 api_router = APIRouter()
 
@@ -17,3 +17,4 @@ api_router.include_router(jobs.document_jobs_router, prefix="/documents", tags=[
 api_router.include_router(jobs.jobs_router, prefix="/jobs", tags=["Processing Jobs"])
 api_router.include_router(analytics.analytics_router, prefix="/analytics", tags=["Analytics"])
 api_router.include_router(analytics.reports_router, prefix="/reports", tags=["Reports"])
+api_router.include_router(data_exports.router, prefix="/exports", tags=["Structured Data Exports"])

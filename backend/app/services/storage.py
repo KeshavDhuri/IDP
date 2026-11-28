@@ -290,6 +290,36 @@ class StorageService:
             logger.warning("Filesystem deletion deferred for '%s': %s", target, exc)
             return False, "pending", str(exc)[:450]
 
+    def scan_orphaned_files(self, known_stored_filenames: set[str], *, limit: int = 500) -> list[dict]:
+        """
+        Read-only audit utility reporting regular files present inside `storage_dir`
+        whose filename is not present in `known_stored_filenames`.
+        Never auto-deletes files during runtime or testing.
+        """
+        if not self.storage_dir.exists():
+            return []
+
+        orphans: list[dict] = []
+        storage_root = self.storage_dir.resolve(strict=False)
+        for entry in sorted(self.storage_dir.iterdir(), key=lambda p: p.name):
+            if entry.name == ".gitkeep" or entry.is_dir():
+                continue
+            if entry.name in known_stored_filenames:
+                continue
+            resolved = entry.resolve(strict=False)
+            try:
+                resolved.relative_to(storage_root)
+            except ValueError:
+                continue
+            try:
+                size_bytes = entry.stat().st_size
+            except OSError:
+                size_bytes = 0
+            orphans.append({"stored_filename": entry.name, "size_bytes": size_bytes})
+            if len(orphans) >= limit:
+                break
+        return orphans
+
 
 # Singleton instance
 storage_service = StorageService()

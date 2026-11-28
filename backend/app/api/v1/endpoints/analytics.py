@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.rate_limit import rate_limit
 from app.database.session import get_db
 from app.models.user import User
 from app.schemas.analytics import (
@@ -153,6 +154,7 @@ def get_analytics_trends(
     "/export",
     status_code=status.HTTP_200_OK,
     summary="Export Downloadable Report (CSV or PDF)",
+    dependencies=[Depends(rate_limit(scope="reports_export", setting_attr="RATE_LIMIT_EXPORT_PER_MINUTE"))],
     description=(
         "Exports tenant-isolated operational reports in CSV or PDF format across "
         "inventory, processing, classification, workflows, or reviews."

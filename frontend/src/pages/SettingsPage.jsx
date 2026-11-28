@@ -114,8 +114,8 @@ export function SettingsPage() {
               <span className="font-mono text-slate-200">SQLAlchemy 2.0 (PyMySQL)</span>
             </div>
             <div className="flex justify-between py-1.5">
-              <span className="text-slate-400">Schema Version:</span>
-              <span className="text-brand-300 font-mono">0001_initial_idp_schema</span>
+              <span className="text-slate-400">Schema Governance:</span>
+              <span className="text-brand-300 font-mono">Alembic Managed (MySQL 8.0)</span>
             </div>
           </div>
         </Card>

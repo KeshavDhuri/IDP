@@ -7,6 +7,7 @@ currency/amount parsing, and date normalization.
 import re
 from abc import ABC, abstractmethod
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Pattern, Tuple
 
 from app.processors.field_extractors.base import ExtractionResult
@@ -118,20 +119,33 @@ def mask_sensitive_identifier(value: str, visible_last: int = 4) -> str:
     return ("*" * masked_len) + cleaned[-visible_last:]
 
 
-def parse_amount(raw_amount: str) -> Optional[float]:
-    """Parses currency strings like '$1,450.00', '(250.50)', 'USD 99.95' into float."""
-    if not raw_amount:
+def parse_amount_decimal(raw_amount: Any) -> Optional[Decimal]:
+    """
+    Parses currency strings or numbers into exact finite `Decimal` values.
+    Rejects non-finite (`NaN`, `Infinity`) and malformed numeric inputs.
+    """
+    if raw_amount is None or isinstance(raw_amount, bool):
         return None
-    cleaned = raw_amount.strip()
+    cleaned = str(raw_amount).strip()
+    if not cleaned:
+        return None
     negative = cleaned.startswith("(") and cleaned.endswith(")")
     cleaned = re.sub(r"[^\d.\-]", "", cleaned.replace(",", ""))
     if not cleaned or cleaned in {"-", "."}:
         return None
     try:
-        val = float(cleaned)
-        return -abs(val) if negative else val
-    except ValueError:
+        dec = Decimal(cleaned)
+    except InvalidOperation:
         return None
+    if not dec.is_finite():
+        return None
+    return -abs(dec) if negative else dec
+
+
+def parse_amount(raw_amount: str) -> Optional[float]:
+    """Parses currency strings like '$1,450.00', '(250.50)', 'USD 99.95' into float."""
+    dec = parse_amount_decimal(raw_amount)
+    return float(dec) if dec is not None else None
 
 
 def detect_currency(raw_text: str) -> Optional[Tuple[str, str, int, int]]:
