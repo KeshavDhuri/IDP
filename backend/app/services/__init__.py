@@ -1,6 +1,7 @@
 """Business logic and pipeline services."""
 from app.services.storage import storage_service, StorageService
 from app.services.document_service import document_service, DocumentService
+from app.services.document_search_service import document_search_service, DocumentSearchService
 from app.services.document_processor import document_processor, DocumentProcessorService
 from app.services.structured_extractor import structured_extractor, StructuredExtractorService
 from app.services.review_service import review_service, ReviewService
@@ -16,6 +17,8 @@ __all__ = [
     "StorageService",
     "document_service",
     "DocumentService",
+    "document_search_service",
+    "DocumentSearchService",
     "document_processor",
     "DocumentProcessorService",
     "structured_extractor",

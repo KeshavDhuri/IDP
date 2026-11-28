@@ -12,11 +12,17 @@ import {
   Download,
   AlertCircle,
   Eye,
+  Pencil,
+  Archive,
+  ArchiveRestore,
+  Trash2,
 } from 'lucide-react';
 import { documentsApi, workflowsApi, systemApi, jobsApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { Modal } from '../components/ui/Modal';
 import { Tabs } from '../components/ui/Tabs';
 import { ProcessingPipeline } from '../components/processing/ProcessingPipeline';
 import { RawTextViewer } from '../components/processing/RawTextViewer';
@@ -56,6 +62,10 @@ export function DocumentDetailsPage() {
   const [isClassifying, setIsClassifying] = useState(false);
   const [isExecutingWorkflow, setIsExecutingWorkflow] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isManaging, setIsManaging] = useState(false);
+  const [renameModalOpen, setRenameModalOpen] = useState(false);
+  const [renameInput, setRenameInput] = useState('');
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const toast = useToast();
   const navigate = useNavigate();
@@ -309,6 +319,58 @@ export function DocumentDetailsPage() {
     }
   };
 
+  const handleRenameSubmit = async (e) => {
+    e.preventDefault();
+    if (!renameInput.trim()) return;
+    setIsManaging(true);
+    try {
+      await documentsApi.rename(documentId, renameInput.trim());
+      toast.success('Document display name updated.');
+      setRenameModalOpen(false);
+      await loadDocumentData();
+    } catch (err) {
+      const msg = err.response?.data?.error?.message || err.message || 'Rename failed.';
+      toast.error(msg);
+    } finally {
+      setIsManaging(false);
+    }
+  };
+
+  const handleToggleArchive = async () => {
+    if (!document) return;
+    setIsManaging(true);
+    try {
+      if (document.is_archived) {
+        await documentsApi.restore(documentId);
+        toast.success('Document restored to active repository.');
+      } else {
+        await documentsApi.archive(documentId);
+        toast.info('Document archived.');
+      }
+      await loadDocumentData();
+    } catch (err) {
+      const msg = err.response?.data?.error?.message || err.message || 'Archive action failed.';
+      toast.error(msg);
+    } finally {
+      setIsManaging(false);
+    }
+  };
+
+  const handlePermanentDelete = async () => {
+    setIsManaging(true);
+    try {
+      const res = await documentsApi.remove(documentId);
+      toast.success(res.message || 'Document permanently deleted.');
+      setDeleteModalOpen(false);
+      navigate('/documents');
+    } catch (err) {
+      const msg = err.response?.data?.error?.message || err.message || 'Delete failed.';
+      toast.error(msg);
+    } finally {
+      setIsManaging(false);
+    }
+  };
+
   if (isLoading && !document) {
     return (
       <div className="p-16 text-center text-slate-400 text-xs space-y-3">
@@ -353,9 +415,10 @@ export function DocumentDetailsPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate max-w-sm sm:max-w-md">
-                {document.filename}
+                {document.effective_name || document.display_name || document.filename}
               </h2>
               <Badge variant="brand" size="xs">#{document.id}</Badge>
+              {document.is_archived && <Badge variant="default" size="xs">Archived</Badge>}
               <Badge variant={document.status === 'completed' ? 'success' : 'warning'} size="xs" dot>
                 {document.status}
               </Badge>
@@ -396,7 +459,7 @@ export function DocumentDetailsPage() {
             </Button>
           ) : (
             <>
-              {(document.status === 'uploaded' || document.status === 'failed') && (
+              {!document.is_archived && (document.status === 'uploaded' || document.status === 'failed') && (
                 <Button
                   size="sm"
                   variant="primary"
@@ -408,7 +471,7 @@ export function DocumentDetailsPage() {
                 </Button>
               )}
 
-              {document.status === 'completed' && (
+              {!document.is_archived && document.status === 'completed' && (
                 <>
                   <Button
                     size="sm"
@@ -441,6 +504,47 @@ export function DocumentDetailsPage() {
               )}
             </>
           )}
+
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isManaging}
+            onClick={() => {
+              setRenameInput(document.effective_name || document.display_name || document.filename || '');
+              setRenameModalOpen(true);
+            }}
+            leftIcon={<Pencil className="w-3.5 h-3.5" />}
+          >
+            Rename
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isJobActive || isManaging}
+            isLoading={isManaging}
+            onClick={handleToggleArchive}
+            leftIcon={
+              document.is_archived ? (
+                <ArchiveRestore className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Archive className="w-3.5 h-3.5" />
+              )
+            }
+          >
+            {document.is_archived ? 'Restore' : 'Archive'}
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isJobActive || isManaging}
+            onClick={() => setDeleteModalOpen(true)}
+            leftIcon={<Trash2 className="w-3.5 h-3.5 text-rose-400" />}
+            title={isJobActive ? 'Cannot delete while background job active' : 'Delete document permanently'}
+          >
+            Delete
+          </Button>
 
           <Button
             size="sm"
@@ -583,6 +687,66 @@ export function DocumentDetailsPage() {
           )}
         </div>
       </div>
+
+      {/* Rename Modal */}
+      <Modal
+        isOpen={renameModalOpen}
+        onClose={() => setRenameModalOpen(false)}
+        title="Rename Document Display Name"
+        description={`Original file: ${document.filename}`}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleRenameSubmit} className="space-y-4">
+          <Input
+            label="Display Name"
+            value={renameInput}
+            onChange={(e) => setRenameInput(e.target.value)}
+            maxLength={255}
+            required
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" size="sm" variant="ghost" onClick={() => setRenameModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" variant="primary" isLoading={isManaging}>
+              Save Name
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Permanent Delete Modal */}
+      <Modal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        title="Permanently Delete Document"
+        description="Removes the document, extracted text/fields, workflows, job logs, and stored physical file."
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4 text-xs text-slate-300">
+          <p>
+            Confirm permanent deletion of{' '}
+            <strong className="text-white">
+              {document.effective_name || document.display_name || document.filename}
+            </strong>{' '}
+            (#{document.id})?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setDeleteModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              isLoading={isManaging}
+              onClick={handlePermanentDelete}
+              className="border-rose-500/50 text-rose-300 hover:bg-rose-500/15"
+            >
+              Delete Permanently
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -181,7 +181,11 @@ class AnalyticsService:
         user_id: int,
         date_filter: DateRangeFilter,
     ) -> DocumentAnalyticsResponse:
-        doc_conditions = [Document.user_id == user_id, *_apply_date_bounds(Document.created_at, date_filter)]
+        doc_conditions = [
+            Document.user_id == user_id,
+            Document.is_archived.is_(False),
+            *_apply_date_bounds(Document.created_at, date_filter),
+        ]
 
         counts_row = (
             db.query(
@@ -286,6 +290,7 @@ class AnalyticsService:
     ) -> ProcessingAnalyticsResponse:
         log_conditions = [
             Document.user_id == user_id,
+            Document.is_archived.is_(False),
             ProcessingLog.stage == "document_processing",
             *_apply_date_bounds(ProcessingLog.created_at, date_filter),
         ]
@@ -319,6 +324,7 @@ class AnalyticsService:
 
         ext_conditions = [
             Document.user_id == user_id,
+            Document.is_archived.is_(False),
             *_apply_date_bounds(DocumentExtraction.created_at, date_filter),
         ]
         avg_extraction_time_ms = _round_opt(
@@ -414,6 +420,7 @@ class AnalyticsService:
         threshold = settings.DEFAULT_CONFIDENCE_THRESHOLD
         cls_conditions = [
             Document.user_id == user_id,
+            Document.is_archived.is_(False),
             *_apply_date_bounds(DocumentClassification.created_at, date_filter),
         ]
 
@@ -548,11 +555,15 @@ class AnalyticsService:
         """
         wf_conditions = [
             DocumentWorkflow.user_id == user_id,
+            Document.is_archived.is_(False),
             *_apply_date_bounds(DocumentWorkflow.created_at, date_filter),
         ]
         workflow_ids = [
             row[0]
-            for row in db.query(DocumentWorkflow.id).filter(*wf_conditions).all()
+            for row in db.query(DocumentWorkflow.id)
+            .join(Document, Document.id == DocumentWorkflow.document_id)
+            .filter(*wf_conditions)
+            .all()
         ]
         if not workflow_ids:
             return None, None, None
@@ -629,16 +640,22 @@ class AnalyticsService:
     ) -> WorkflowAnalyticsResponse:
         wf_conditions = [
             DocumentWorkflow.user_id == user_id,
+            Document.is_archived.is_(False),
             *_apply_date_bounds(DocumentWorkflow.created_at, date_filter),
         ]
 
         total_in_workflows = int(
-            db.query(func.count(DocumentWorkflow.id)).filter(*wf_conditions).scalar() or 0
+            db.query(func.count(DocumentWorkflow.id))
+            .join(Document, Document.id == DocumentWorkflow.document_id)
+            .filter(*wf_conditions)
+            .scalar()
+            or 0
         )
 
         status_counts: Dict[str, int] = {st: 0 for st in SUPPORTED_WORKFLOW_STATUSES}
         status_rows = (
             db.query(DocumentWorkflow.workflow_status, func.count(DocumentWorkflow.id))
+            .join(Document, Document.id == DocumentWorkflow.document_id)
             .filter(*wf_conditions)
             .group_by(DocumentWorkflow.workflow_status)
             .all()
@@ -648,6 +665,7 @@ class AnalyticsService:
 
         queue_rows = (
             db.query(DocumentWorkflow.assigned_queue, func.count(DocumentWorkflow.id))
+            .join(Document, Document.id == DocumentWorkflow.document_id)
             .filter(*wf_conditions)
             .group_by(DocumentWorkflow.assigned_queue)
             .order_by(func.count(DocumentWorkflow.id).desc())
@@ -701,6 +719,7 @@ class AnalyticsService:
                 ),
                 func.avg(func.timestampdiff(text_unit("SECOND"), DocumentWorkflow.updated_at, func.now())),
             )
+            .join(Document, Document.id == DocumentWorkflow.document_id)
             .filter(*wf_conditions, DocumentWorkflow.workflow_status.in_(bottleneck_statuses))
             .group_by(DocumentWorkflow.assigned_queue)
             .order_by(func.count(DocumentWorkflow.id).desc())
@@ -737,6 +756,7 @@ class AnalyticsService:
         threshold = settings.DEFAULT_CONFIDENCE_THRESHOLD
         field_conditions = [
             Document.user_id == user_id,
+            Document.is_archived.is_(False),
             *_apply_date_bounds(ExtractedField.created_at, date_filter),
         ]
 
@@ -774,6 +794,7 @@ class AnalyticsService:
 
         wf_conditions = [
             DocumentWorkflow.user_id == user_id,
+            Document.is_archived.is_(False),
             *_apply_date_bounds(DocumentWorkflow.created_at, date_filter),
         ]
         wf_review_agg = (
@@ -815,6 +836,7 @@ class AnalyticsService:
                     0,
                 ),
             )
+            .join(Document, Document.id == DocumentWorkflow.document_id)
             .filter(*wf_conditions)
             .first()
         )
@@ -884,7 +906,11 @@ class AnalyticsService:
         doc_date = func.date(Document.created_at)
         for dt, cnt in (
             db.query(doc_date, func.count(Document.id))
-            .filter(Document.user_id == user_id, *_apply_date_bounds(Document.created_at, date_filter))
+            .filter(
+                Document.user_id == user_id,
+                Document.is_archived.is_(False),
+                *_apply_date_bounds(Document.created_at, date_filter),
+            )
             .group_by(doc_date)
             .all()
         ):
@@ -901,6 +927,7 @@ class AnalyticsService:
             .join(Document, Document.id == ProcessingLog.document_id)
             .filter(
                 Document.user_id == user_id,
+                Document.is_archived.is_(False),
                 ProcessingLog.stage == "document_processing",
                 *_apply_date_bounds(ProcessingLog.created_at, date_filter),
             )
@@ -918,6 +945,7 @@ class AnalyticsService:
             .join(Document, Document.id == DocumentClassification.document_id)
             .filter(
                 Document.user_id == user_id,
+                Document.is_archived.is_(False),
                 *_apply_date_bounds(DocumentClassification.created_at, date_filter),
             )
             .group_by(cls_date)
@@ -928,8 +956,10 @@ class AnalyticsService:
         wf_date = func.date(DocumentWorkflow.created_at)
         for dt, cnt in (
             db.query(wf_date, func.count(DocumentWorkflow.id))
+            .join(Document, Document.id == DocumentWorkflow.document_id)
             .filter(
                 DocumentWorkflow.user_id == user_id,
+                Document.is_archived.is_(False),
                 *_apply_date_bounds(DocumentWorkflow.created_at, date_filter),
             )
             .group_by(wf_date)
@@ -941,8 +971,10 @@ class AnalyticsService:
         for dt, cnt in (
             db.query(wf_comp_date, func.count(WorkflowHistory.id))
             .join(DocumentWorkflow, DocumentWorkflow.id == WorkflowHistory.workflow_id)
+            .join(Document, Document.id == DocumentWorkflow.document_id)
             .filter(
                 DocumentWorkflow.user_id == user_id,
+                Document.is_archived.is_(False),
                 WorkflowHistory.new_status == WorkflowStatus.COMPLETED.value,
                 *_apply_date_bounds(WorkflowHistory.created_at, date_filter),
             )

@@ -191,6 +191,11 @@ class ReviewService:
         db.refresh(field)
 
         workflow_service.sync_on_field_review(db=db, document_id=document.id, user_id=user_id)
+        try:
+            from app.services.document_search_service import document_search_service
+            document_search_service.sync_document_index(db, document.id, commit=True)
+        except Exception:
+            pass
 
         logger.info("Field %d ('%s') updated by user_id=%d on doc_id=%d", field.id, field.field_name, user_id, document_id)
         return field
@@ -248,6 +253,11 @@ class ReviewService:
         db.refresh(field)
 
         workflow_service.sync_on_field_review(db=db, document_id=document.id, user_id=user_id)
+        try:
+            from app.services.document_search_service import document_search_service
+            document_search_service.sync_document_index(db, document.id, commit=True)
+        except Exception:
+            pass
 
         logger.info("Field %d ('%s') approved by user_id=%d on doc_id=%d", field.id, field.field_name, user_id, document_id)
         return field

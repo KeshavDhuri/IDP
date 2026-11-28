@@ -143,7 +143,11 @@ class ReportService:
                     Document.created_at,
                 )
                 .outerjoin(DocumentWorkflow, DocumentWorkflow.document_id == Document.id)
-                .filter(Document.user_id == user_id, *_apply_date_bounds(Document.created_at, date_filter))
+                .filter(
+                    Document.user_id == user_id,
+                    Document.is_archived.is_(False),
+                    *_apply_date_bounds(Document.created_at, date_filter),
+                )
                 .order_by(Document.created_at.desc(), Document.id.desc())
                 .yield_per(500)
             )
@@ -180,6 +184,7 @@ class ReportService:
                 .outerjoin(DocumentExtraction, DocumentExtraction.document_id == Document.id)
                 .filter(
                     Document.user_id == user_id,
+                    Document.is_archived.is_(False),
                     ProcessingLog.stage == "document_processing",
                     *_apply_date_bounds(ProcessingLog.created_at, date_filter),
                 )
@@ -217,6 +222,7 @@ class ReportService:
                 .join(Document, Document.id == DocumentClassification.document_id)
                 .filter(
                     Document.user_id == user_id,
+                    Document.is_archived.is_(False),
                     *_apply_date_bounds(DocumentClassification.created_at, date_filter),
                 )
                 .order_by(DocumentClassification.updated_at.desc())
@@ -253,6 +259,7 @@ class ReportService:
                 .join(Document, Document.id == DocumentWorkflow.document_id)
                 .filter(
                     DocumentWorkflow.user_id == user_id,
+                    Document.is_archived.is_(False),
                     *_apply_date_bounds(DocumentWorkflow.created_at, date_filter),
                 )
                 .order_by(DocumentWorkflow.updated_at.desc(), DocumentWorkflow.id.desc())
@@ -307,7 +314,11 @@ class ReportService:
             .outerjoin(DocumentWorkflow, DocumentWorkflow.document_id == Document.id)
             .outerjoin(DocumentClassification, DocumentClassification.document_id == Document.id)
             .outerjoin(field_stats_subq, field_stats_subq.c.doc_id == Document.id)
-            .filter(Document.user_id == user_id, *_apply_date_bounds(Document.created_at, date_filter))
+            .filter(
+                Document.user_id == user_id,
+                Document.is_archived.is_(False),
+                *_apply_date_bounds(Document.created_at, date_filter),
+            )
             .order_by(Document.created_at.desc(), Document.id.desc())
             .yield_per(500)
         )

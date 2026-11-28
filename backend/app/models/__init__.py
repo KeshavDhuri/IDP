@@ -10,6 +10,7 @@ from app.models.log import ProcessingLog
 from app.models.classification import DocumentClassification
 from app.models.workflow import DocumentWorkflow, WorkflowHistory
 from app.models.job import ProcessingJob, ProcessingJobStage
+from app.models.search import DocumentSearchIndex, StorageCleanupTask
 
 __all__ = [
     "Base",
@@ -23,4 +24,6 @@ __all__ = [
     "WorkflowHistory",
     "ProcessingJob",
     "ProcessingJobStage",
+    "DocumentSearchIndex",
+    "StorageCleanupTask",
 ]

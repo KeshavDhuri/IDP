@@ -87,8 +87,11 @@ export function RecentDocuments({ documents = [], isLoading = false }) {
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2.5">
                       <FileText className="w-4 h-4 text-brand-400 shrink-0" />
-                      <span className="font-medium text-slate-200 truncate max-w-[200px]" title={doc.filename}>
-                        {doc.filename}
+                      <span
+                        className="font-medium text-slate-200 truncate max-w-[200px]"
+                        title={doc.effective_name || doc.display_name || doc.filename}
+                      >
+                        {doc.effective_name || doc.display_name || doc.filename}
                       </span>
                     </div>
                   </td>

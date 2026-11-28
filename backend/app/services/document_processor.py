@@ -187,6 +187,12 @@ class DocumentProcessorService:
             document.status = "completed"
             db.commit()
 
+            try:
+                from app.services.document_search_service import document_search_service
+                document_search_service.sync_document_index(db, document.id, commit=True)
+            except Exception:
+                pass
+
             logger.info("Processing completed successfully for doc_id=%d (%sms)", document.id, duration_ms)
 
             return ProcessDocumentResponse(

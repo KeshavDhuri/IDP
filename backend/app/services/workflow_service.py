@@ -343,6 +343,11 @@ class WorkflowService:
 
             db.commit()
             db.refresh(workflow)
+            try:
+                from app.services.document_search_service import document_search_service
+                document_search_service.sync_document_index(db, document.id, commit=True)
+            except Exception:
+                pass
             logger.info(
                 "Workflow executed for doc_id=%d: status='%s', queue='%s' (%sms)",
                 document.id,
@@ -621,6 +626,11 @@ class WorkflowService:
 
         db.commit()
         db.refresh(workflow)
+        try:
+            from app.services.document_search_service import document_search_service
+            document_search_service.sync_document_index(db, document.id, commit=True)
+        except Exception:
+            pass
         logger.info(
             "Workflow updated for doc_id=%d by user_id=%d: %s -> %s (queue='%s')",
             document.id,

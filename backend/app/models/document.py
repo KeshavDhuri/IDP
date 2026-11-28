@@ -4,7 +4,7 @@ Represents uploaded documents (Invoices, Resumes, Receipts) and their processing
 """
 from datetime import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, BigInteger, Float, DateTime, ForeignKey, func, inspect as sa_inspect
+from sqlalchemy import String, BigInteger, Float, Boolean, DateTime, ForeignKey, func, text, inspect as sa_inspect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.models.classification import DocumentClassification
     from app.models.workflow import DocumentWorkflow
     from app.models.job import ProcessingJob
+    from app.models.search import DocumentSearchIndex
 
 
 class Document(Base):
@@ -35,6 +36,7 @@ class Document(Base):
         nullable=False,
     )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     stored_filename: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     file_path: Mapped[str] = mapped_column(String(512), nullable=False)
     file_size: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -42,6 +44,14 @@ class Document(Base):
     status: Mapped[str] = mapped_column(String(50), default="uploaded", index=True, nullable=False)
     document_type: Mapped[str] = mapped_column(String(50), default="unknown", index=True, nullable=False)
     classification_confidence: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("0"),
+        index=True,
+        nullable=False,
+    )
+    archived_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -91,6 +101,18 @@ class Document(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    search_index: Mapped[Optional["DocumentSearchIndex"]] = relationship(
+        "DocumentSearchIndex",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
+
+    @property
+    def effective_name(self) -> str:
+        """Returns user-facing display name when renamed, otherwise original filename."""
+        return self.display_name or self.filename
 
     def _loaded_classification(self) -> Optional["DocumentClassification"]:
         """Safely reads classification relation without triggering detached-instance loads."""

@@ -210,6 +210,46 @@ class StorageService:
                 logger.error("Unexpected error saving upload file '%s': %s", raw_filename, exc, exc_info=True)
             raise exc
 
+    def resolve_safe_document_path(
+        self,
+        stored_filename: str,
+        relative_path: Optional[str] = None,
+    ) -> Path:
+        """
+        Validates that a target stored document path resolves strictly inside the
+        configured upload storage directory without path traversal or symlink escapes.
+        """
+        if not stored_filename or "/" in stored_filename or "\\" in stored_filename or ".." in stored_filename:
+            raise FileValidationException(
+                message="Unsafe stored filename rejected during storage operation.",
+                details={"stored_filename": stored_filename},
+            )
+
+        storage_root = self.storage_dir.resolve(strict=False)
+        candidate = self.storage_dir / stored_filename
+
+        # Never follow or unlink a symbolic link pointing outside managed storage
+        if candidate.is_symlink():
+            link_target = candidate.resolve(strict=False)
+            try:
+                link_target.relative_to(storage_root)
+            except ValueError as exc:
+                raise FileValidationException(
+                    message="Symbolic link escaping storage directory blocked.",
+                    details={"stored_filename": stored_filename},
+                ) from exc
+
+        resolved_candidate = candidate.resolve(strict=False)
+        try:
+            resolved_candidate.relative_to(storage_root)
+        except ValueError as exc:
+            raise FileValidationException(
+                message="Resolved path escapes configured storage directory.",
+                details={"stored_filename": stored_filename},
+            ) from exc
+
+        return candidate
+
     def delete_stored_file(self, file_path: Path) -> bool:
         """
         Safely removes a stored file if it exists.
@@ -223,6 +263,32 @@ class StorageService:
         except OSError as exc:
             logger.warning("Failed to remove file '%s': %s", file_path, exc)
         return False
+
+    def safe_delete_document_file(
+        self,
+        stored_filename: str,
+        relative_path: Optional[str] = None,
+    ) -> Tuple[bool, str, Optional[str]]:
+        """
+        Validates storage containment and removes a persisted file cleanly.
+        Returns `(file_deleted, cleanup_status, error_message)` where `cleanup_status`
+        is `'completed'`, `'file_missing'`, or `'pending'`.
+        """
+        target = self.resolve_safe_document_path(stored_filename, relative_path)
+        if not target.exists():
+            logger.info("Stored file already absent during delete: %s", stored_filename)
+            return False, "file_missing", None
+
+        if target.is_dir():
+            return False, "pending", "Target path resolves to a directory rather than a file."
+
+        try:
+            target.unlink()
+            logger.info("Permanently removed stored file: %s", target)
+            return True, "completed", None
+        except OSError as exc:
+            logger.warning("Filesystem deletion deferred for '%s': %s", target, exc)
+            return False, "pending", str(exc)[:450]
 
 
 # Singleton instance

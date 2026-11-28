@@ -243,6 +243,12 @@ class StructuredExtractorService:
             for field in created_fields:
                 db.refresh(field)
 
+            try:
+                from app.services.document_search_service import document_search_service
+                document_search_service.sync_document_index(db, document.id, commit=True)
+            except Exception:
+                pass
+
             # Phase 10 Workflow integration: re-evaluate non-locked workflows after extraction
             existing_wf = (
                 db.query(DocumentWorkflow)

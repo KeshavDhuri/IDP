@@ -70,10 +70,16 @@ class WorkerRunner:
         self._stop_event.set()
 
     def recover_stale_leases(self) -> int:
-        """Recovers jobs whose previous worker lease expired after crash/restart."""
+        """Recovers jobs whose previous worker lease expired and retries deferred file cleanups."""
         db = self._session_factory()
         try:
-            return job_service.recover_stale_jobs(db)
+            recovered = job_service.recover_stale_jobs(db)
+            try:
+                from app.services.document_service import document_service
+                document_service.recover_pending_cleanups(db)
+            except Exception as cleanup_exc:
+                logger.warning("Pending storage cleanup maintenance failed: %s", cleanup_exc)
+            return recovered
         except Exception as exc:
             logger.error("Stale lease recovery check failed: %s", exc, exc_info=True)
             db.rollback()

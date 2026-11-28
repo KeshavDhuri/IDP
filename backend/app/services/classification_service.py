@@ -202,6 +202,12 @@ class ClassificationService:
             db.commit()
             db.refresh(classification)
 
+            try:
+                from app.services.document_search_service import document_search_service
+                document_search_service.sync_document_index(db, document.id, commit=True)
+            except Exception:
+                pass
+
             logger.info(
                 "Classification completed for doc_id=%d: type='%s', confidence=%.4f, needs_review=%s (%sms)",
                 document.id,
@@ -346,6 +352,11 @@ class ClassificationService:
         db.refresh(classification)
 
         workflow_service.sync_on_classification_review(db=db, document_id=document.id, user_id=user_id)
+        try:
+            from app.services.document_search_service import document_search_service
+            document_search_service.sync_document_index(db, document.id, commit=True)
+        except Exception:
+            pass
 
         logger.info(
             "Classification manually reviewed for doc_id=%d by user_id=%d -> '%s'",

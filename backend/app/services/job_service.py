@@ -154,12 +154,18 @@ class JobService:
             )
         return normalized
 
-    def _get_owned_document(self, db: Session, document_id: int, user_id: int) -> Document:
-        doc = (
-            db.query(Document)
-            .filter(Document.id == document_id, Document.user_id == user_id)
-            .first()
-        )
+    def _get_owned_document(
+        self,
+        db: Session,
+        document_id: int,
+        user_id: int,
+        *,
+        for_update: bool = False,
+    ) -> Document:
+        q = db.query(Document).filter(Document.id == document_id, Document.user_id == user_id)
+        if for_update:
+            q = q.with_for_update()
+        doc = q.first()
         if not doc:
             raise ResourceNotFoundError(resource_name="Document", resource_id=document_id)
         return doc
@@ -204,7 +210,14 @@ class JobService:
         database-level active-job uniqueness.
         """
         cfg = get_settings()
-        doc = self._get_owned_document(db, document_id, user_id)
+        doc = self._get_owned_document(db, document_id, user_id, for_update=True)
+        if doc.is_archived:
+            db.rollback()
+            raise ConflictException(
+                message=f"Document #{doc.id} is archived. Restore it before submitting processing jobs.",
+                error_code="DOCUMENT_ARCHIVED",
+                details={"document_id": doc.id},
+            )
         mode = self.resolve_and_validate_mode(extraction_mode)
         cat_override = self.validate_category_override(category)
 
@@ -429,6 +442,14 @@ class JobService:
         and single-active-job uniqueness per document.
         """
         job = self.get_job(db, job_id, user_id)
+        doc = self._get_owned_document(db, job.document_id, user_id, for_update=True)
+        if doc.is_archived:
+            db.rollback()
+            raise ConflictException(
+                message=f"Document #{doc.id} is archived. Restore it before retrying jobs.",
+                error_code="DOCUMENT_ARCHIVED",
+                details={"document_id": doc.id},
+            )
         if not self.is_transition_allowed(job.status, JobStatus.QUEUED.value):
             raise ConflictException(
                 message=f"Job #{job.id} in status '{job.status}' cannot be retried.",

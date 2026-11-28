@@ -69,8 +69,36 @@ export const documentsApi = {
     });
     return response.data;
   },
-  list: async (params = { skip: 0, limit: 50 }) => {
-    const response = await apiClient.get('/documents', { params });
+  list: async (params = { skip: 0, limit: 50 }, config = {}) => {
+    const cleanParams = {};
+    Object.entries(params || {}).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        cleanParams[k] = v;
+      }
+    });
+    const response = await apiClient.get('/documents', { ...config, params: cleanParams });
+    return response.data;
+  },
+  rename: async (documentId, displayName) => {
+    const response = await apiClient.patch(`/documents/${documentId}`, {
+      display_name: displayName,
+    });
+    return response.data;
+  },
+  archive: async (documentId) => {
+    const response = await apiClient.post(`/documents/${documentId}/archive`);
+    return response.data;
+  },
+  restore: async (documentId) => {
+    const response = await apiClient.post(`/documents/${documentId}/restore`);
+    return response.data;
+  },
+  remove: async (documentId) => {
+    const response = await apiClient.delete(`/documents/${documentId}`);
+    return response.data;
+  },
+  bulkAction: async (payload) => {
+    const response = await apiClient.post('/documents/bulk', payload);
     return response.data;
   },
   get: async (documentId) => {
