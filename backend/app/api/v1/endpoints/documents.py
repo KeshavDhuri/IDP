@@ -34,6 +34,7 @@ from app.services.document_processor import document_processor
 from app.services.structured_extractor import structured_extractor
 from app.services.review_service import review_service
 from app.services.classification_service import classification_service
+from app.services.job_service import job_service
 
 logger = logging.getLogger("idp.api.documents")
 router = APIRouter()
@@ -175,6 +176,8 @@ def process_document(
     Executes raw text extraction on a document belonging to the authenticated user.
     """
     logger.info("Processing request for doc_id=%d from user_id=%d", document_id, current_user.id)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     result = document_processor.process_document(
         db=db,
         document_id=document_id,
@@ -244,6 +247,8 @@ def extract_document_fields(
         current_user.id,
         mode,
     )
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     if mode is not None:
         fields, duration_ms, extraction = structured_extractor.extract_fields(
             db=db,
@@ -406,6 +411,8 @@ def classify_document(
     Triggers intelligent classification on a processed document belonging to the authenticated user.
     """
     logger.info("Classification requested for doc_id=%d by user_id=%d (force=%s)", document_id, current_user.id, force)
+    document_service.get_document(db=db, document_id=document_id, user_id=current_user.id)
+    job_service.ensure_no_active_job(db=db, document_id=document_id)
     classification = classification_service.classify_document(
         db=db,
         document_id=document_id,

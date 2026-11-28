@@ -137,6 +137,37 @@ export const documentsApi = {
   },
 };
 
+export const jobsApi = {
+  submitForDocument: async (documentId, payload = {}) => {
+    const response = await apiClient.post(`/documents/${documentId}/jobs`, payload);
+    return response.data;
+  },
+  listForDocument: async (documentId) => {
+    const response = await apiClient.get(`/documents/${documentId}/jobs`);
+    return response.data;
+  },
+  list: async (params = { skip: 0, limit: 50 }) => {
+    const response = await apiClient.get('/jobs', { params });
+    return response.data;
+  },
+  get: async (jobId) => {
+    const response = await apiClient.get(`/jobs/${jobId}`);
+    return response.data;
+  },
+  retry: async (jobId) => {
+    const response = await apiClient.post(`/jobs/${jobId}/retry`);
+    return response.data;
+  },
+  cancel: async (jobId) => {
+    const response = await apiClient.post(`/jobs/${jobId}/cancel`);
+    return response.data;
+  },
+  getHistory: async (jobId) => {
+    const response = await apiClient.get(`/jobs/${jobId}/history`);
+    return response.data;
+  },
+};
+
 export const workflowsApi = {
   execute: async (documentId, force = false) => {
     const response = await apiClient.post(`/documents/${documentId}/workflow/execute`, null, {

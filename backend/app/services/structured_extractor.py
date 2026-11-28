@@ -86,6 +86,7 @@ class StructuredExtractorService:
         category: Optional[str] = None,
         mode: Optional[str] = None,
         provider_override: Optional[BaseAIProvider] = None,
+        layout_doc_override: Optional["LayoutDocument"] = None,
     ) -> Tuple[List[ExtractedField], float, DocumentExtraction]:
         """
         Executes specialized structured extraction pipeline for the target document.
@@ -158,9 +159,13 @@ class StructuredExtractorService:
             }
 
             sections = section_detector.detect_sections(raw_text)
-            layout_doc = self.extract_optional_layout(
-                document,
-                enabled=(resolved_mode != ExtractionMode.RULE_BASED.value),
+            layout_doc = (
+                layout_doc_override
+                if layout_doc_override is not None
+                else self.extract_optional_layout(
+                    document,
+                    enabled=(resolved_mode != ExtractionMode.RULE_BASED.value),
+                )
             )
             outcome = hybrid_orchestrator.orchestrate(
                 category=target_category,

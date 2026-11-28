@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from app.models.log import ProcessingLog
     from app.models.classification import DocumentClassification
     from app.models.workflow import DocumentWorkflow
+    from app.models.job import ProcessingJob
 
 
 class Document(Base):
@@ -83,6 +84,12 @@ class Document(Base):
         passive_deletes=True,
         uselist=False,
         lazy="selectin",
+    )
+    jobs: Mapped[List["ProcessingJob"]] = relationship(
+        "ProcessingJob",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
 
     def _loaded_classification(self) -> Optional["DocumentClassification"]:

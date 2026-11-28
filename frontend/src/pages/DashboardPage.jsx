@@ -20,7 +20,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { documentsApi, workflowsApi, analyticsApi } from '../services/api';
+import { documentsApi, workflowsApi, analyticsApi, jobsApi } from '../services/api';
 import { MetricCard } from '../components/dashboard/MetricCard';
 import { RecentDocuments } from '../components/dashboard/RecentDocuments';
 import { ProcessingActivity } from '../components/dashboard/ProcessingActivity';
@@ -37,6 +37,7 @@ export function DashboardPage() {
   const [documents, setDocuments] = useState([]);
   const [totalDocuments, setTotalDocuments] = useState(0);
   const [workflowSummary, setWorkflowSummary] = useState(null);
+  const [jobsSummary, setJobsSummary] = useState(null);
   const [analyticsOverview, setAnalyticsOverview] = useState(null);
   const [recentTrends, setRecentTrends] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,15 +45,17 @@ export function DashboardPage() {
   const fetchDocuments = async () => {
     try {
       setIsLoading(true);
-      const [docData, wfSummary, ovData, trData] = await Promise.all([
+      const [docData, wfSummary, ovData, trData, jobsData] = await Promise.all([
         documentsApi.list({ skip: 0, limit: 100 }),
         workflowsApi.getQueues().catch(() => null),
         analyticsApi.getOverview({ range: '30d' }).catch(() => null),
         analyticsApi.getTrends({ range: '30d' }).catch(() => null),
+        jobsApi.list({ skip: 0, limit: 10 }).catch(() => null),
       ]);
       setDocuments(docData.documents || []);
       setTotalDocuments(docData.total ?? (docData.documents?.length || 0));
       setWorkflowSummary(wfSummary);
+      setJobsSummary(jobsData);
       setAnalyticsOverview(ovData);
       setRecentTrends(trData?.trends || []);
     } catch (err) {
@@ -296,6 +299,36 @@ export function DashboardPage() {
               </div>
             ))
           )}
+        </div>
+
+        {/* Background Processing Job Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/60">
+          <div className="flex flex-wrap items-center gap-3 text-[11px]">
+            <span className="font-bold uppercase tracking-wider text-slate-400">Pipeline Jobs:</span>
+            <span className="font-mono text-slate-300">
+              Queued: <strong className="text-white">{jobsSummary?.status_counts?.queued ?? 0}</strong>
+            </span>
+            <span className="font-mono text-sky-300">
+              Running: <strong>{jobsSummary?.status_counts?.running ?? 0}</strong>
+            </span>
+            <span className="font-mono text-amber-300">
+              Retrying: <strong>{jobsSummary?.status_counts?.retry_scheduled ?? 0}</strong>
+            </span>
+            <span className="font-mono text-emerald-300">
+              Succeeded: <strong>{jobsSummary?.status_counts?.succeeded ?? 0}</strong>
+            </span>
+            <span className="font-mono text-rose-300">
+              Failed: <strong>{jobsSummary?.status_counts?.failed ?? 0}</strong>
+            </span>
+            <span className="font-mono text-slate-400">
+              Cancelled: <strong>{jobsSummary?.status_counts?.cancelled ?? 0}</strong>
+            </span>
+          </div>
+          <Link to="/processing">
+            <Button size="xs" variant="ghost" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+              View Jobs
+            </Button>
+          </Link>
         </div>
       </Card>
 

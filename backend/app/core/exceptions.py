@@ -90,3 +90,20 @@ class PermissionDeniedException(AppException):
             error_code="FORBIDDEN",
             details=details,
         )
+
+
+class ConflictException(AppException):
+    """Raised on duplicate active jobs or invalid state transitions."""
+    def __init__(
+        self,
+        message: str = "Resource state conflict.",
+        *,
+        error_code: str = "CONFLICT",
+        details: Optional[Dict[str, Any]] = None,
+    ):
+        super().__init__(
+            message=message,
+            status_code=409,
+            error_code=error_code,
+            details=details,
+        )

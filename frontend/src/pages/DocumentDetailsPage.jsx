@@ -13,7 +13,7 @@ import {
   AlertCircle,
   Eye,
 } from 'lucide-react';
-import { documentsApi, workflowsApi, systemApi } from '../services/api';
+import { documentsApi, workflowsApi, systemApi, jobsApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -38,6 +38,8 @@ export function DocumentDetailsPage() {
   const [classification, setClassification] = useState(null);
   const [workflow, setWorkflow] = useState(null);
   const [workflowHistory, setWorkflowHistory] = useState([]);
+  const [latestJob, setLatestJob] = useState(null);
+  const [jobHistory, setJobHistory] = useState([]);
   const [fields, setFields] = useState([]);
   const [aiStatus, setAiStatus] = useState({
     enabled: false,
@@ -50,6 +52,7 @@ export function DocumentDetailsPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isJobActionLoading, setIsJobActionLoading] = useState(false);
   const [isClassifying, setIsClassifying] = useState(false);
   const [isExecutingWorkflow, setIsExecutingWorkflow] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -127,6 +130,22 @@ export function DocumentDetailsPage() {
         setWorkflow(null);
         setWorkflowHistory([]);
       }
+
+      // 6. Load latest background processing job & stage history
+      try {
+        const jobsData = await jobsApi.listForDocument(documentId);
+        const topJob = jobsData?.jobs?.[0] || null;
+        setLatestJob(topJob);
+        if (topJob) {
+          const histRes = await jobsApi.getHistory(topJob.id).catch(() => ({ history: [] }));
+          setJobHistory(histRes.history || []);
+        } else {
+          setJobHistory([]);
+        }
+      } catch (jobErr) {
+        setLatestJob(null);
+        setJobHistory([]);
+      }
     } catch (err) {
       toast.error('Failed to load document details.');
     } finally {
@@ -138,29 +157,93 @@ export function DocumentDetailsPage() {
     loadDocumentData();
   }, [documentId]);
 
-  const handleProcess = async () => {
+  const isJobActive = Boolean(
+    latestJob && ['queued', 'running', 'retry_scheduled', 'cancelling'].includes(latestJob.status)
+  );
+
+  useEffect(() => {
+    if (!isJobActive || !latestJob?.id) return undefined;
+    const intervalId = setInterval(async () => {
+      try {
+        const [jobData, histData] = await Promise.all([
+          jobsApi.get(latestJob.id),
+          jobsApi.getHistory(latestJob.id).catch(() => ({ history: [] })),
+        ]);
+        setLatestJob(jobData);
+        setJobHistory(histData.history || []);
+        if (['succeeded', 'failed', 'cancelled'].includes(jobData.status)) {
+          await loadDocumentData();
+          if (jobData.status === 'succeeded') {
+            toast.success(
+              `Processing job #${jobData.id} succeeded (${jobData.executed_extraction_mode || jobData.requested_extraction_mode}).`
+            );
+          } else if (jobData.status === 'failed') {
+            toast.error(jobData.error_message || `Processing job #${jobData.id} failed.`);
+          } else if (jobData.status === 'cancelled') {
+            toast.info(`Processing job #${jobData.id} cancelled.`);
+          }
+        }
+      } catch (pollErr) {
+        // Ignore transient poll errors; next interval retries
+      }
+    }, 2000);
+    return () => clearInterval(intervalId);
+  }, [isJobActive, latestJob?.id]);
+
+  const handleStartPipelineJob = async (forceReprocess = false) => {
     setIsProcessing(true);
     try {
-      const res = await documentsApi.process(documentId);
-      toast.success(`Text extracted via ${res.extraction_method} in ${res.processing_time_ms}ms.`);
-      try {
-        const clsRes = await documentsApi.classify(documentId, false);
-        toast.info(`Classified as ${clsRes.document_type.replace(/_/g, ' ')} (${Math.round(clsRes.confidence_score * 100)}%).`);
-      } catch (clsErr) {
-        console.log('Post-OCR auto-classification skipped:', clsErr);
-      }
-      try {
-        const wfRes = await workflowsApi.execute(documentId, false);
-        toast.info(`Routed to "${wfRes.assigned_queue}" (${wfRes.workflow_status}).`);
-      } catch (wfErr) {
-        console.log('Post-OCR workflow execution skipped:', wfErr);
-      }
-      await loadDocumentData();
+      const job = await jobsApi.submitForDocument(documentId, {
+        extraction_mode: extractionMode,
+        force_reprocess: forceReprocess,
+      });
+      setLatestJob(job);
+      setJobHistory([]);
+      toast.success(`Background processing job #${job.id} queued (${job.requested_extraction_mode}).`);
+      setActiveTab('pipeline');
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Processing failed.';
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        'Could not submit processing job.';
       toast.error(msg);
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleCancelJob = async (jobId) => {
+    setIsJobActionLoading(true);
+    try {
+      const updated = await jobsApi.cancel(jobId);
+      setLatestJob(updated);
+      toast.info(
+        updated.status === 'cancelled'
+          ? `Job #${jobId} cancelled.`
+          : `Cancellation requested for job #${jobId}.`
+      );
+      await loadDocumentData();
+    } catch (err) {
+      const msg = err.response?.data?.error?.message || err.message || 'Could not cancel job.';
+      toast.error(msg);
+    } finally {
+      setIsJobActionLoading(false);
+    }
+  };
+
+  const handleRetryJob = async (jobId) => {
+    setIsJobActionLoading(true);
+    try {
+      const retried = await jobsApi.retry(jobId);
+      setLatestJob(retried);
+      toast.success(`Job #${jobId} re-queued for execution.`);
+      setActiveTab('pipeline');
+    } catch (err) {
+      const msg = err.response?.data?.error?.message || err.message || 'Could not retry job.';
+      toast.error(msg);
+    } finally {
+      setIsJobActionLoading(false);
     }
   };
 
@@ -301,38 +384,61 @@ export function DocumentDetailsPage() {
 
         {/* Global Actions */}
         <div className="flex flex-wrap items-center gap-2">
-          {document.status === 'uploaded' && (
+          {isJobActive ? (
             <Button
               size="sm"
-              variant="primary"
-              isLoading={isProcessing}
-              onClick={handleProcess}
-              leftIcon={<Cpu className="w-4 h-4" />}
+              variant="outline"
+              isLoading={isJobActionLoading}
+              onClick={() => handleCancelJob(latestJob.id)}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-400" />}
             >
-              Run OCR Pipeline
+              Job #{latestJob.id}: {latestJob.progress_percentage}% (Cancel)
             </Button>
-          )}
-
-          {document.status === 'completed' && (
+          ) : (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                isLoading={isClassifying}
-                onClick={() => handleClassify(false)}
-                leftIcon={<Sparkles className="w-4 h-4 text-brand-400" />}
-              >
-                {classification ? 'Re-classify' : 'Classify Document'}
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                isLoading={isExtracting}
-                onClick={() => handleExtract()}
-                leftIcon={<Layers className="w-4 h-4" />}
-              >
-                Extract Fields
-              </Button>
+              {(document.status === 'uploaded' || document.status === 'failed') && (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  isLoading={isProcessing}
+                  onClick={() => handleStartPipelineJob(document.status === 'failed')}
+                  leftIcon={<Cpu className="w-4 h-4" />}
+                >
+                  Start Automated Processing
+                </Button>
+              )}
+
+              {document.status === 'completed' && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isLoading={isProcessing}
+                    onClick={() => handleStartPipelineJob(true)}
+                    leftIcon={<Cpu className="w-4 h-4 text-brand-400" />}
+                  >
+                    Run Unified Job
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isLoading={isClassifying}
+                    onClick={() => handleClassify(false)}
+                    leftIcon={<Sparkles className="w-4 h-4 text-brand-400" />}
+                  >
+                    {classification ? 'Re-classify' : 'Classify Document'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    isLoading={isExtracting}
+                    onClick={() => handleExtract()}
+                    leftIcon={<Layers className="w-4 h-4" />}
+                  >
+                    Extract Fields
+                  </Button>
+                </>
+              )}
             </>
           )}
 
@@ -399,6 +505,11 @@ export function DocumentDetailsPage() {
             classification={classification}
             workflow={workflow}
             fields={fields}
+            job={latestJob}
+            jobHistory={jobHistory}
+            onRetryJob={handleRetryJob}
+            onCancelJob={handleCancelJob}
+            isJobActionLoading={isJobActionLoading}
             isProcessing={isProcessing}
             isClassifying={isClassifying}
             isExtracting={isExtracting}

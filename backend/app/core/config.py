@@ -101,6 +101,17 @@ class Settings(BaseSettings):
     AI_DEFAULT_MODE: str = "hybrid"
 
     # -------------------------------------------------------------------------
+    # Background Processing Pipeline & Worker Configuration (Phase 14)
+    # -------------------------------------------------------------------------
+    WORKER_CONCURRENCY: int = 2
+    JOB_MAX_ATTEMPTS: int = 3
+    JOB_RETRY_BASE_DELAY_SECONDS: float = 5.0
+    JOB_RETRY_MAX_DELAY_SECONDS: float = 120.0
+    JOB_POLL_INTERVAL_SECONDS: float = 1.0
+    WORKER_HEARTBEAT_INTERVAL_SECONDS: float = 10.0
+    JOB_LEASE_TIMEOUT_SECONDS: float = 120.0
+
+    # -------------------------------------------------------------------------
     # CORS (Cross-Origin Resource Sharing)
     # -------------------------------------------------------------------------
     CORS_ORIGINS: Union[List[str], str] = [

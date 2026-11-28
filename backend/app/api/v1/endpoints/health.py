@@ -83,6 +83,9 @@ async def system_status(settings: Settings = Depends(get_settings)):
         "processing": {
             "ocr_engine": settings.OCR_ENGINE,
             "confidence_threshold": settings.DEFAULT_CONFIDENCE_THRESHOLD,
+            "worker_concurrency": settings.WORKER_CONCURRENCY,
+            "job_max_attempts": settings.JOB_MAX_ATTEMPTS,
+            "job_lease_timeout_seconds": settings.JOB_LEASE_TIMEOUT_SECONDS,
         },
         "ai": {
             "enabled": bool(settings.AI_EXTRACTION_ENABLED),
