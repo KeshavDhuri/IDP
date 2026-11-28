@@ -4,7 +4,7 @@ Pydantic schemas for document processing execution responses,
 raw extraction retrieval, and structured field extraction.
 """
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from app.core.config import get_settings
@@ -51,12 +51,18 @@ class ExtractedFieldResponse(BaseModel):
     id: int = Field(..., description="Unique field identifier")
     extraction_id: int = Field(..., description="Associated document extraction ID")
     field_name: str = Field(..., description="Standardized field entity name")
-    field_value: Optional[str] = Field(default=None, description="Normalized extracted value")
+    field_type: str = Field(default="scalar", description="Value shape: scalar, list, or table")
+    field_value: Optional[str] = Field(default=None, description="Normalized extracted value or summary")
+    structured_value: Optional[Any] = Field(default=None, description="Ordered nested/tabular JSON value for repeated records")
     original_value: Optional[str] = Field(default=None, description="Verbatim extracted raw text value")
     confidence_score: Optional[float] = Field(default=None, description="Deterministic confidence score between 0.0 and 1.0")
     is_validated: bool = Field(default=False, description="Whether the value satisfied validation rules")
     is_edited: bool = Field(default=False, description="Whether the value was manually edited")
     validation_message: Optional[str] = Field(default=None, description="Detailed validation diagnosis message")
+    source_page: Optional[int] = Field(default=None, description="Source page number if reliably mapped, otherwise null")
+    source_snippet: Optional[str] = Field(default=None, description="Provenance evidence snippet")
+    extraction_method: str = Field(default="rule_based", description="Extractor module used for this field")
+    is_sensitive: bool = Field(default=False, description="Whether this field contains masked sensitive identifiers")
     created_at: datetime = Field(..., description="Record creation timestamp")
 
     @computed_field
@@ -80,11 +86,17 @@ class ExtractFieldsResponse(BaseModel):
 
     document_id: int = Field(..., description="Target document ID")
     extraction_id: int = Field(..., description="Extraction ID")
+    document_type: str = Field(default="unknown", description="Document category used for specialized extraction")
+    extraction_method: str = Field(default="rule_based", description="Specialized extraction method executed")
     status: str = Field(default="completed", description="Execution status")
     fields_extracted: int = Field(..., description="Total count of structured fields extracted")
     processing_time_ms: float = Field(..., description="Execution time in milliseconds")
     fields: List[ExtractedFieldResponse] = Field(default_factory=list, description="Extracted field entities")
     message: str = Field(..., description="Human-readable execution summary")
+    requested_mode: Optional[str] = Field(default=None, description="Requested extraction mode (hybrid, rule_based, ai)")
+    executed_mode: Optional[str] = Field(default=None, description="Effective extraction mode executed")
+    ai_invoked: bool = Field(default=False, description="Whether AI assistance was invoked")
+    warnings: List[str] = Field(default_factory=list, description="Non-fatal extraction or fallback warnings")
 
 
 class DocumentFieldsResponse(BaseModel):
@@ -95,5 +107,6 @@ class DocumentFieldsResponse(BaseModel):
 
     document_id: int = Field(..., description="Target document ID")
     extraction_id: int = Field(..., description="Extraction ID")
+    document_type: str = Field(default="unknown", description="Active document category")
     total_fields: int = Field(..., description="Total count of extracted fields")
     fields: List[ExtractedFieldResponse] = Field(default_factory=list, description="List of structured fields")

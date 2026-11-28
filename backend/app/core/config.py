@@ -87,6 +87,20 @@ class Settings(BaseSettings):
     DEFAULT_CONFIDENCE_THRESHOLD: float = 0.70
 
     # -------------------------------------------------------------------------
+    # Optional AI Provider Configuration (Disabled by Default)
+    # -------------------------------------------------------------------------
+    AI_EXTRACTION_ENABLED: bool = False
+    AI_PROVIDER: str = "null"
+    AI_MODEL: str = ""
+    AI_BASE_URL: str = ""
+    AI_API_KEY: str = ""
+    AI_TIMEOUT_SECONDS: float = 30.0
+    AI_MAX_RETRIES: int = 0
+    AI_ALLOW_EXTERNAL_PROVIDERS: bool = False
+    AI_REDACT_PII_FOR_EXTERNAL: bool = True
+    AI_DEFAULT_MODE: str = "hybrid"
+
+    # -------------------------------------------------------------------------
     # CORS (Cross-Origin Resource Sharing)
     # -------------------------------------------------------------------------
     CORS_ORIGINS: Union[List[str], str] = [

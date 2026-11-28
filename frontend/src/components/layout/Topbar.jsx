@@ -11,7 +11,8 @@ export function Topbar({ onOpenSidebar, backendHealthy }) {
     if (path === '/' || path === '/dashboard') return { title: 'Dashboard', subtitle: 'Overview & Document Metrics' };
     if (path.startsWith('/documents')) return { title: 'Document Repository', subtitle: 'Manage, inspect, and extract document files' };
     if (path === '/upload') return { title: 'Upload Documents', subtitle: 'Ingest PDF, PNG, and JPEG files for processing' };
-    if (path === '/processing') return { title: 'Processing & Review Queue', subtitle: 'Real-time text extraction and OCR pipeline' };
+    if (path === '/processing') return { title: 'Processing & Review Queue', subtitle: 'Real-time text extraction and workflow routing' };
+    if (path === '/analytics') return { title: 'Analytics & Reporting', subtitle: 'Operational metrics, trends, and CSV/PDF exports' };
     if (path.startsWith('/extraction')) return { title: 'Extraction & Review', subtitle: 'Structured intelligence and field validation' };
     if (path === '/settings') return { title: 'System & Diagnostics', subtitle: 'Server environment, MySQL database, and storage' };
     return { title: 'Workspace', subtitle: 'IDP Platform' };

@@ -11,6 +11,7 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { DocumentDetailsPage } from './pages/DocumentDetailsPage';
 import { UploadPage } from './pages/UploadPage';
 import { ProcessingPage } from './pages/ProcessingPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
               <Route path="documents/:id" element={<DocumentDetailsPage />} />
               <Route path="upload" element={<UploadPage />} />
               <Route path="processing" element={<ProcessingPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
 

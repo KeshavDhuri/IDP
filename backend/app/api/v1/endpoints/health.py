@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from app.core.config import Settings, get_settings
 from app.database.session import engine
+from app.processors.ai import classify_provider_locality, get_ai_provider
 
 router = APIRouter()
 
@@ -50,6 +51,12 @@ async def system_status(settings: Settings = Depends(get_settings)):
     temp_ok = settings.ABSOLUTE_TEMP_DIR.exists()
     db_connected = check_database_connectivity()
 
+    # Safe non-secret AI capability status
+    provider = get_ai_provider(settings, strict=False)
+    locality = classify_provider_locality(provider)
+    policy_permitted = (locality == "local") or bool(settings.AI_ALLOW_EXTERNAL_PROVIDERS)
+    ai_ready = bool(settings.AI_EXTRACTION_ENABLED and provider.is_available() and policy_permitted)
+
     return {
         "status": "operational" if db_connected else "degraded",
         "application": {
@@ -76,6 +83,14 @@ async def system_status(settings: Settings = Depends(get_settings)):
         "processing": {
             "ocr_engine": settings.OCR_ENGINE,
             "confidence_threshold": settings.DEFAULT_CONFIDENCE_THRESHOLD,
+        },
+        "ai": {
+            "enabled": bool(settings.AI_EXTRACTION_ENABLED),
+            "provider": provider.provider_name,
+            "provider_available": ai_ready,
+            "locality": locality,
+            "external_providers_allowed": bool(settings.AI_ALLOW_EXTERNAL_PROVIDERS),
+            "default_mode": settings.AI_DEFAULT_MODE if ai_ready else "rule_based",
         },
         "cors": {
             "allowed_origins": settings.CORS_ORIGINS,

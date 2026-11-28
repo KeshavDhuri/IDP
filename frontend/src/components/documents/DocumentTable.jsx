@@ -5,19 +5,27 @@ import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { DocumentRow } from './DocumentRow';
+import { DOCUMENT_CATEGORIES } from '../classification/DocumentTypeBadge';
+import { WORKFLOW_STATUS_META, WORKFLOW_QUEUES } from '../workflows/WorkflowBadge';
 
 export function DocumentTable({
   documents = [],
   isLoading = false,
   onRefresh,
   onProcess,
+  onClassify,
+  onRoute,
   onExtract,
   processingDocId,
+  classifyingDocId,
+  routingDocId,
   extractingDocId,
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [workflowStatusFilter, setWorkflowStatusFilter] = useState('all');
+  const [queueFilter, setQueueFilter] = useState('all');
 
   // Filter documents
   const filteredDocuments = useMemo(() => {
@@ -27,9 +35,12 @@ export function DocumentTable({
         String(doc.id).includes(searchTerm);
       const matchesStatus = statusFilter === 'all' || doc.status === statusFilter;
       const matchesType = typeFilter === 'all' || doc.document_type === typeFilter;
-      return matchesSearch && matchesStatus && matchesType;
+      const matchesWfStatus =
+        workflowStatusFilter === 'all' || doc.workflow_status === workflowStatusFilter;
+      const matchesQueue = queueFilter === 'all' || doc.assigned_queue === queueFilter;
+      return matchesSearch && matchesStatus && matchesType && matchesWfStatus && matchesQueue;
     });
-  }, [documents, searchTerm, statusFilter, typeFilter]);
+  }, [documents, searchTerm, statusFilter, typeFilter, workflowStatusFilter, queueFilter]);
 
   return (
     <Card className="p-0 overflow-hidden space-y-0">
@@ -69,10 +80,41 @@ export function DocumentTable({
             className="bg-surface-950/80 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
             <option value="all">All Types</option>
-            <option value="resume">Resume</option>
-            <option value="invoice">Invoice</option>
-            <option value="receipt">Receipt</option>
-            <option value="unknown">Unknown</option>
+            {DOCUMENT_CATEGORIES.map((cat) => (
+              <option key={cat.value} value={cat.value}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Workflow Status Filter */}
+          <select
+            value={workflowStatusFilter}
+            onChange={(e) => setWorkflowStatusFilter(e.target.value)}
+            aria-label="Filter documents by workflow status"
+            className="bg-surface-950/80 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          >
+            <option value="all">All Workflows</option>
+            {Object.entries(WORKFLOW_STATUS_META).map(([key, meta]) => (
+              <option key={key} value={key}>
+                {meta.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Queue Filter */}
+          <select
+            value={queueFilter}
+            onChange={(e) => setQueueFilter(e.target.value)}
+            aria-label="Filter documents by assigned queue"
+            className="bg-surface-950/80 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          >
+            <option value="all">All Queues</option>
+            {WORKFLOW_QUEUES.map((q) => (
+              <option key={q} value={q}>
+                {q}
+              </option>
+            ))}
           </select>
 
           {onRefresh && (
@@ -122,9 +164,9 @@ export function DocumentTable({
             <thead>
               <tr className="border-b border-slate-800 bg-surface-950/60 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
                 <th className="py-3 px-4">Document File</th>
-                <th className="py-3 px-4">Type</th>
+                <th className="py-3 px-4">Classification</th>
                 <th className="py-3 px-4">Size</th>
-                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">Status & Workflow</th>
                 <th className="py-3 px-4">Date Ingested</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -135,8 +177,12 @@ export function DocumentTable({
                   key={doc.id}
                   document={doc}
                   onProcess={onProcess}
+                  onClassify={onClassify}
+                  onRoute={onRoute}
                   onExtract={onExtract}
                   isProcessing={processingDocId === doc.id}
+                  isClassifying={classifyingDocId === doc.id}
+                  isRouting={routingDocId === doc.id}
                   isExtracting={extractingDocId === doc.id}
                 />
               ))}

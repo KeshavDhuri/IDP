@@ -7,6 +7,8 @@ from app.models.user import User
 from app.models.document import Document
 from app.models.extraction import DocumentExtraction, ExtractedField
 from app.models.log import ProcessingLog
+from app.models.classification import DocumentClassification
+from app.models.workflow import DocumentWorkflow, WorkflowHistory
 
 __all__ = [
     "Base",
@@ -15,4 +17,7 @@ __all__ = [
     "DocumentExtraction",
     "ExtractedField",
     "ProcessingLog",
+    "DocumentClassification",
+    "DocumentWorkflow",
+    "WorkflowHistory",
 ]

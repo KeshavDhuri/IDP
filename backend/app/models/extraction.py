@@ -3,8 +3,8 @@ Extraction and Extracted Field Models.
 Stores full-text extraction outputs and structured key-value entities.
 """
 from datetime import datetime
-from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, Text, Float, Boolean, DateTime, ForeignKey, func
+from typing import Any, List, Optional, TYPE_CHECKING
+from sqlalchemy import String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON, func, text
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -75,12 +75,28 @@ class ExtractedField(Base):
         nullable=False,
     )
     field_name: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    field_type: Mapped[str] = mapped_column(String(30), default="scalar", server_default="scalar", nullable=False)
     field_value: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    structured_value: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
     original_value: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     confidence_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     is_validated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     validation_message: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    source_page: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source_snippet: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    extraction_method: Mapped[str] = mapped_column(
+        String(50),
+        default="rule_based",
+        server_default="rule_based",
+        nullable=False,
+    )
+    is_sensitive: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("0"),
+        nullable=False,
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

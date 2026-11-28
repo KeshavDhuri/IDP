@@ -77,6 +77,12 @@ export const documentsApi = {
     const response = await apiClient.get(`/documents/${documentId}`);
     return response.data;
   },
+  getFileBlob: async (documentId) => {
+    const response = await apiClient.get(`/documents/${documentId}/file`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
   process: async (documentId) => {
     const response = await apiClient.post(`/documents/${documentId}/process`);
     return response.data;
@@ -85,13 +91,127 @@ export const documentsApi = {
     const response = await apiClient.get(`/documents/${documentId}/extraction`);
     return response.data;
   },
-  extractFields: async (documentId) => {
-    const response = await apiClient.post(`/documents/${documentId}/extract`);
+  extractFields: async (documentId, category = null, mode = null) => {
+    const params = {};
+    if (category) params.category = category;
+    if (mode) params.mode = mode;
+    const response = await apiClient.post(`/documents/${documentId}/extract`, null, {
+      params: Object.keys(params).length > 0 ? params : undefined,
+    });
     return response.data;
   },
-  getFields: async (documentId) => {
-    const response = await apiClient.get(`/documents/${documentId}/fields`);
+  getFields: async (documentId, category = null) => {
+    const response = await apiClient.get(`/documents/${documentId}/fields`, {
+      params: category ? { category } : undefined,
+    });
     return response.data;
+  },
+  updateField: async (documentId, fieldId, fieldValue, structuredValue = undefined) => {
+    const payload = {};
+    if (fieldValue !== undefined && fieldValue !== null) {
+      payload.field_value = fieldValue;
+    }
+    if (structuredValue !== undefined) {
+      payload.structured_value = structuredValue;
+    }
+    const response = await apiClient.patch(`/documents/${documentId}/fields/${fieldId}`, payload);
+    return response.data;
+  },
+  approveField: async (documentId, fieldId) => {
+    const response = await apiClient.post(`/documents/${documentId}/fields/${fieldId}/approve`);
+    return response.data;
+  },
+  classify: async (documentId, force = false) => {
+    const response = await apiClient.post(`/documents/${documentId}/classify`, null, {
+      params: { force },
+    });
+    return response.data;
+  },
+  getClassification: async (documentId) => {
+    const response = await apiClient.get(`/documents/${documentId}/classification`);
+    return response.data;
+  },
+  reviewClassification: async (documentId, payload) => {
+    const response = await apiClient.patch(`/documents/${documentId}/classification`, payload);
+    return response.data;
+  },
+};
+
+export const workflowsApi = {
+  execute: async (documentId, force = false) => {
+    const response = await apiClient.post(`/documents/${documentId}/workflow/execute`, null, {
+      params: { force },
+    });
+    return response.data;
+  },
+  get: async (documentId) => {
+    const response = await apiClient.get(`/documents/${documentId}/workflow`);
+    return response.data;
+  },
+  update: async (documentId, payload) => {
+    const response = await apiClient.patch(`/documents/${documentId}/workflow`, payload);
+    return response.data;
+  },
+  getHistory: async (documentId) => {
+    const response = await apiClient.get(`/documents/${documentId}/workflow/history`);
+    return response.data;
+  },
+  list: async (params = { skip: 0, limit: 100 }) => {
+    const response = await apiClient.get('/workflows', { params });
+    return response.data;
+  },
+  getQueues: async () => {
+    const response = await apiClient.get('/workflows/queues');
+    return response.data;
+  },
+};
+
+export const analyticsApi = {
+  getOverview: async (params = {}) => {
+    const response = await apiClient.get('/analytics/overview', { params });
+    return response.data;
+  },
+  getDocuments: async (params = {}) => {
+    const response = await apiClient.get('/analytics/documents', { params });
+    return response.data;
+  },
+  getProcessing: async (params = {}) => {
+    const response = await apiClient.get('/analytics/processing', { params });
+    return response.data;
+  },
+  getClassification: async (params = {}) => {
+    const response = await apiClient.get('/analytics/classification', { params });
+    return response.data;
+  },
+  getWorkflows: async (params = {}) => {
+    const response = await apiClient.get('/analytics/workflows', { params });
+    return response.data;
+  },
+  getReviews: async (params = {}) => {
+    const response = await apiClient.get('/analytics/reviews', { params });
+    return response.data;
+  },
+  getTrends: async (params = {}) => {
+    const response = await apiClient.get('/analytics/trends', { params });
+    return response.data;
+  },
+};
+
+export const reportsApi = {
+  exportReport: async ({ format = 'csv', reportType = 'inventory', range = 'all', startDate, endDate }) => {
+    const params = { format, report_type: reportType, range };
+    if (range === 'custom' && startDate && endDate) {
+      params.start_date = startDate;
+      params.end_date = endDate;
+    }
+    const response = await apiClient.get('/reports/export', {
+      params,
+      responseType: 'blob',
+    });
+    const disposition = response.headers['content-disposition'] || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match ? match[1] : `idp_${reportType}_report.${format}`;
+    return { blob: response.data, filename };
   },
 };
 

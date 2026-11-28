@@ -23,7 +23,35 @@ class DocumentResponse(BaseModel):
     document_type: str = Field(..., description="Document type classification (e.g. 'unknown')")
     classification_confidence: Optional[float] = Field(
         default=None,
-        description="Confidence score for document classification (null until Phase 7)",
+        description="Confidence score for document classification (null until classified)",
+    )
+    classification_needs_review: Optional[bool] = Field(
+        default=None,
+        description="Whether classification confidence is below threshold and awaits human review",
+    )
+    is_classification_reviewed: bool = Field(
+        default=False,
+        description="Whether classification has been manually verified by a reviewer",
+    )
+    classification_reason: Optional[str] = Field(
+        default=None,
+        description="Explainable classification rationale",
+    )
+    matched_keywords: Optional[List[str]] = Field(
+        default=None,
+        description="Matched classification evidence keywords",
+    )
+    workflow_status: Optional[str] = Field(
+        default=None,
+        description="Current Phase 10 workflow lifecycle status",
+    )
+    assigned_queue: Optional[str] = Field(
+        default=None,
+        description="Current Phase 10 assigned routing queue",
+    )
+    workflow_routing_reason: Optional[str] = Field(
+        default=None,
+        description="Current Phase 10 routing explanation",
     )
     created_at: datetime = Field(..., description="Document upload timestamp")
     updated_at: datetime = Field(..., description="Last status update timestamp")

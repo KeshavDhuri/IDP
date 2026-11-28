@@ -1,14 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Cpu, Layers, ExternalLink, MoreVertical } from 'lucide-react';
+import { FileText, Cpu, Layers, ExternalLink, Sparkles, AlertTriangle, GitBranch } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { DocumentTypeBadge } from '../classification/DocumentTypeBadge';
+import { ConfidenceIndicator } from '../extraction/ConfidenceIndicator';
+import { WorkflowStatusBadge, WorkflowQueueBadge } from '../workflows/WorkflowBadge';
 
 export function DocumentRow({
   document,
   onProcess,
+  onClassify,
+  onRoute,
   onExtract,
   isProcessing = false,
+  isClassifying = false,
+  isRouting = false,
   isExtracting = false,
 }) {
   const getStatusBadge = (status) => {
@@ -60,11 +67,27 @@ export function DocumentRow({
         </div>
       </td>
 
-      {/* Document Type */}
+      {/* Document Type & Classification Confidence */}
       <td className="py-3 px-4">
-        <span className="text-[11px] font-mono text-slate-300 uppercase bg-surface-950/60 px-2 py-0.5 rounded border border-slate-800">
-          {document.document_type || 'unknown'}
-        </span>
+        <div className="flex flex-col items-start gap-1">
+          <div className="flex items-center gap-1.5">
+            <DocumentTypeBadge documentType={document.document_type} size="xs" />
+            {document.classification_needs_review && (
+              <Badge variant="warning" size="xs" title="Low classification confidence — review recommended">
+                <AlertTriangle className="w-3 h-3 shrink-0" />
+                <span>Review</span>
+              </Badge>
+            )}
+            {document.is_classification_reviewed && (
+              <Badge variant="success" size="xs">Verified</Badge>
+            )}
+          </div>
+          {document.classification_confidence !== null && document.classification_confidence !== undefined ? (
+            <ConfidenceIndicator score={document.classification_confidence} />
+          ) : (
+            <span className="text-[10px] font-mono text-slate-400">Unclassified</span>
+          )}
+        </div>
       </td>
 
       {/* File Size */}
@@ -72,9 +95,17 @@ export function DocumentRow({
         {formatFileSize(document.file_size)}
       </td>
 
-      {/* Status */}
+      {/* Status & Workflow Queue */}
       <td className="py-3 px-4">
-        {getStatusBadge(document.status)}
+        <div className="flex flex-col items-start gap-1">
+          {getStatusBadge(document.status)}
+          {document.workflow_status && (
+            <div className="flex flex-wrap items-center gap-1">
+              <WorkflowStatusBadge status={document.workflow_status} size="xs" />
+              <WorkflowQueueBadge queue={document.assigned_queue} size="xs" />
+            </div>
+          )}
+        </div>
       </td>
 
       {/* Upload Date */}
@@ -95,6 +126,40 @@ export function DocumentRow({
               leftIcon={<Cpu className="w-3 h-3 text-amber-400" />}
             >
               Process
+            </Button>
+          )}
+
+          {/* Classify Button */}
+          {document.status === 'completed' && onClassify && (
+            <Button
+              size="xs"
+              variant="outline"
+              isLoading={isClassifying}
+              onClick={() => onClassify(document.id)}
+              leftIcon={<Sparkles className="w-3 h-3 text-purple-400" />}
+              title={
+                document.classification_confidence !== null && document.classification_confidence !== undefined
+                  ? 'Re-classify document'
+                  : 'Classify document'
+              }
+            >
+              {document.classification_confidence !== null && document.classification_confidence !== undefined
+                ? 'Re-classify'
+                : 'Classify'}
+            </Button>
+          )}
+
+          {/* Route Workflow Button */}
+          {document.status === 'completed' && onRoute && (
+            <Button
+              size="xs"
+              variant="outline"
+              isLoading={isRouting}
+              onClick={() => onRoute(document.id)}
+              leftIcon={<GitBranch className="w-3 h-3 text-emerald-400" />}
+              title={document.workflow_status ? 'Re-evaluate workflow routing' : 'Route document into workflow'}
+            >
+              {document.workflow_status ? 'Re-route' : 'Route'}
             </Button>
           )}
 

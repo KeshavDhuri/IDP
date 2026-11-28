@@ -4,7 +4,7 @@ Represents uploaded documents (Invoices, Resumes, Receipts) and their processing
 """
 from datetime import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, BigInteger, Float, DateTime, ForeignKey, func
+from sqlalchemy import String, BigInteger, Float, DateTime, ForeignKey, func, inspect as sa_inspect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -13,6 +13,8 @@ if TYPE_CHECKING:
     from app.models.user import User
     from app.models.extraction import DocumentExtraction
     from app.models.log import ProcessingLog
+    from app.models.classification import DocumentClassification
+    from app.models.workflow import DocumentWorkflow
 
 
 class Document(Base):
@@ -66,6 +68,76 @@ class Document(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    classification: Mapped[Optional["DocumentClassification"]] = relationship(
+        "DocumentClassification",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+        lazy="selectin",
+    )
+    workflow: Mapped[Optional["DocumentWorkflow"]] = relationship(
+        "DocumentWorkflow",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+        lazy="selectin",
+    )
+
+    def _loaded_classification(self) -> Optional["DocumentClassification"]:
+        """Safely reads classification relation without triggering detached-instance loads."""
+        if "classification" in sa_inspect(self).unloaded:
+            return None
+        return self.classification
+
+    def _loaded_workflow(self) -> Optional["DocumentWorkflow"]:
+        """Safely reads workflow relation without triggering detached-instance loads."""
+        if "workflow" in sa_inspect(self).unloaded:
+            return None
+        return self.workflow
+
+    @property
+    def classification_needs_review(self) -> Optional[bool]:
+        """Returns whether the document's classification currently requires human review."""
+        cls_record = self._loaded_classification()
+        return cls_record.needs_review if cls_record is not None else None
+
+    @property
+    def is_classification_reviewed(self) -> bool:
+        """Returns whether the document's classification has been manually reviewed."""
+        cls_record = self._loaded_classification()
+        return bool(cls_record.is_manually_reviewed) if cls_record is not None else False
+
+    @property
+    def classification_reason(self) -> Optional[str]:
+        """Returns the explanation for the document's latest classification."""
+        cls_record = self._loaded_classification()
+        return cls_record.classification_reason if cls_record is not None else None
+
+    @property
+    def matched_keywords(self) -> Optional[List[str]]:
+        """Returns the matched keywords for the document's latest classification."""
+        cls_record = self._loaded_classification()
+        return cls_record.matched_keywords if cls_record is not None else None
+
+    @property
+    def workflow_status(self) -> Optional[str]:
+        """Returns the current workflow status if a workflow exists."""
+        wf = self._loaded_workflow()
+        return wf.workflow_status if wf is not None else None
+
+    @property
+    def assigned_queue(self) -> Optional[str]:
+        """Returns the assigned routing queue if a workflow exists."""
+        wf = self._loaded_workflow()
+        return wf.assigned_queue if wf is not None else None
+
+    @property
+    def workflow_routing_reason(self) -> Optional[str]:
+        """Returns the active workflow routing reason if a workflow exists."""
+        wf = self._loaded_workflow()
+        return wf.routing_reason if wf is not None else None
 
     def __repr__(self) -> str:
         return (

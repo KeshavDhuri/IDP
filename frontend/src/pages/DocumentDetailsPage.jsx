@@ -11,8 +11,9 @@ import {
   ShieldCheck,
   Download,
   AlertCircle,
+  Eye,
 } from 'lucide-react';
-import { documentsApi } from '../services/api';
+import { documentsApi, workflowsApi, systemApi } from '../services/api';
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -20,6 +21,12 @@ import { Tabs } from '../components/ui/Tabs';
 import { ProcessingPipeline } from '../components/processing/ProcessingPipeline';
 import { RawTextViewer } from '../components/processing/RawTextViewer';
 import { ExtractionPanel } from '../components/extraction/ExtractionPanel';
+import { DocumentPreview } from '../components/documents/DocumentPreview';
+import { ClassificationPanel } from '../components/classification/ClassificationPanel';
+import { DocumentTypeBadge } from '../components/classification/DocumentTypeBadge';
+import { ConfidenceIndicator } from '../components/extraction/ConfidenceIndicator';
+import { WorkflowPanel } from '../components/workflows/WorkflowPanel';
+import { WorkflowStatusBadge, WorkflowQueueBadge } from '../components/workflows/WorkflowBadge';
 import { useToast } from '../context/ToastContext';
 
 export function DocumentDetailsPage() {
@@ -28,11 +35,23 @@ export function DocumentDetailsPage() {
 
   const [document, setDocument] = useState(null);
   const [extraction, setExtraction] = useState(null);
+  const [classification, setClassification] = useState(null);
+  const [workflow, setWorkflow] = useState(null);
+  const [workflowHistory, setWorkflowHistory] = useState([]);
   const [fields, setFields] = useState([]);
-  const [activeTab, setActiveTab] = useState('fields'); // 'fields' | 'raw_text' | 'pipeline'
+  const [aiStatus, setAiStatus] = useState({
+    enabled: false,
+    provider: 'null',
+    provider_available: false,
+    default_mode: 'rule_based',
+  });
+  const [extractionMode, setExtractionMode] = useState('rule_based');
+  const [activeTab, setActiveTab] = useState('fields'); // 'fields' | 'preview' | 'raw_text' | 'pipeline'
 
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isClassifying, setIsClassifying] = useState(false);
+  const [isExecutingWorkflow, setIsExecutingWorkflow] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
 
   const toast = useToast();
@@ -43,11 +62,26 @@ export function DocumentDetailsPage() {
     setIsLoading(true);
 
     try {
+      // 0. Load backend AI capability status safely (non-fatal)
+      try {
+        const sysData = await systemApi.getStatus();
+        if (sysData?.ai) {
+          setAiStatus(sysData.ai);
+          const aiReady = Boolean(sysData.ai.enabled && sysData.ai.provider_available);
+          setExtractionMode((prev) => {
+            if (!aiReady) return 'rule_based';
+            return prev === 'rule_based' ? sysData.ai.default_mode || 'hybrid' : prev;
+          });
+        }
+      } catch (statusErr) {
+        // Default safely to rule-based when status unavailable
+      }
+
       // 1. Load document metadata
       const docData = await documentsApi.get(documentId);
       setDocument(docData);
 
-      // 2. If completed, load raw extraction
+      // 2. If completed, load raw extraction, classification, and structured fields
       if (docData.status === 'completed') {
         try {
           const extData = await documentsApi.getExtraction(documentId);
@@ -57,7 +91,15 @@ export function DocumentDetailsPage() {
           setExtraction(null);
         }
 
-        // 3. Load structured fields
+        // 3. Load latest classification result
+        try {
+          const clsData = await documentsApi.getClassification(documentId);
+          setClassification(clsData);
+        } catch (clsErr) {
+          setClassification(null);
+        }
+
+        // 4. Load structured fields
         try {
           const fieldsData = await documentsApi.getFields(documentId);
           setFields(fieldsData.fields || []);
@@ -65,6 +107,25 @@ export function DocumentDetailsPage() {
           console.log('No structured fields extracted yet:', fieldErr);
           setFields([]);
         }
+      } else {
+        setExtraction(null);
+        setClassification(null);
+        setFields([]);
+      }
+
+      // 5. Load workflow & history regardless of OCR state (supports pending/failed workflows)
+      try {
+        const wfData = await workflowsApi.get(documentId);
+        setWorkflow(wfData);
+        try {
+          const histData = await workflowsApi.getHistory(documentId);
+          setWorkflowHistory(histData.history || []);
+        } catch (histErr) {
+          setWorkflowHistory([]);
+        }
+      } catch (wfErr) {
+        setWorkflow(null);
+        setWorkflowHistory([]);
       }
     } catch (err) {
       toast.error('Failed to load document details.');
@@ -82,6 +143,18 @@ export function DocumentDetailsPage() {
     try {
       const res = await documentsApi.process(documentId);
       toast.success(`Text extracted via ${res.extraction_method} in ${res.processing_time_ms}ms.`);
+      try {
+        const clsRes = await documentsApi.classify(documentId, false);
+        toast.info(`Classified as ${clsRes.document_type.replace(/_/g, ' ')} (${Math.round(clsRes.confidence_score * 100)}%).`);
+      } catch (clsErr) {
+        console.log('Post-OCR auto-classification skipped:', clsErr);
+      }
+      try {
+        const wfRes = await workflowsApi.execute(documentId, false);
+        toast.info(`Routed to "${wfRes.assigned_queue}" (${wfRes.workflow_status}).`);
+      } catch (wfErr) {
+        console.log('Post-OCR workflow execution skipped:', wfErr);
+      }
       await loadDocumentData();
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Processing failed.';
@@ -91,15 +164,62 @@ export function DocumentDetailsPage() {
     }
   };
 
-  const handleExtract = async () => {
-    setIsExtracting(true);
+  const handleClassify = async (force = false) => {
+    setIsClassifying(true);
     try {
-      const res = await documentsApi.extractFields(documentId);
-      toast.success(`Extracted ${res.fields_extracted} structured fields in ${res.processing_time_ms}ms.`);
+      const clsRes = await documentsApi.classify(documentId, force);
+      if (clsRes.needs_review) {
+        toast.warning(
+          `Classified as ${clsRes.document_type.replace(/_/g, ' ')} (${Math.round(clsRes.confidence_score * 100)}%) — review recommended.`
+        );
+      } else {
+        toast.success(
+          `Classified as ${clsRes.document_type.replace(/_/g, ' ')} (${Math.round(clsRes.confidence_score * 100)}%).`
+        );
+      }
+      await loadDocumentData();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Classification failed.';
+      toast.error(msg);
+    } finally {
+      setIsClassifying(false);
+    }
+  };
+
+  const handleExecuteWorkflow = async (force = false) => {
+    setIsExecutingWorkflow(true);
+    try {
+      const wfRes = await workflowsApi.execute(documentId, force);
+      toast.success(`Workflow routed to "${wfRes.assigned_queue}" (${wfRes.workflow_status}).`);
+      await loadDocumentData();
+    } catch (err) {
+      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Workflow execution failed.';
+      toast.error(msg);
+    } finally {
+      setIsExecutingWorkflow(false);
+    }
+  };
+
+  const handleExtract = async (modeOverride = null) => {
+    setIsExtracting(true);
+    const chosenMode = typeof modeOverride === 'string' ? modeOverride : extractionMode;
+    try {
+      const res = await documentsApi.extractFields(documentId, null, chosenMode);
+      const modeLabel = res.executed_mode ? ` via ${res.executed_mode.replace(/_/g, ' ')}` : '';
+      toast.success(
+        `Extracted ${res.fields_extracted} structured fields${modeLabel} in ${res.processing_time_ms}ms.`
+      );
+      if (Array.isArray(res.warnings) && res.warnings.length > 0) {
+        toast.warning(res.warnings[0]);
+      }
       await loadDocumentData();
       setActiveTab('fields');
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Structured extraction failed.';
+      const msg =
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        'Structured extraction failed.';
       toast.error(msg);
     } finally {
       setIsExtracting(false);
@@ -128,8 +248,11 @@ export function DocumentDetailsPage() {
     );
   }
 
+  const reviewCount = fields.filter((f) => f.needs_review).length;
+
   const tabs = [
-    { id: 'fields', label: 'Structured Fields', icon: <Layers className="w-3.5 h-3.5" />, badge: fields.length },
+    { id: 'fields', label: 'Structured Fields & Review', icon: <Layers className="w-3.5 h-3.5" />, badge: reviewCount > 0 ? `${reviewCount} Review` : fields.length },
+    { id: 'preview', label: 'Document Canvas', icon: <Eye className="w-3.5 h-3.5" /> },
     { id: 'raw_text', label: 'Raw Extracted Text', icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'pipeline', label: 'Processing Lifecycle', icon: <Cpu className="w-3.5 h-3.5" /> },
   ];
@@ -145,7 +268,7 @@ export function DocumentDetailsPage() {
             </Button>
           </Link>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate max-w-sm sm:max-w-md">
                 {document.filename}
               </h2>
@@ -153,9 +276,25 @@ export function DocumentDetailsPage() {
               <Badge variant={document.status === 'completed' ? 'success' : 'warning'} size="xs" dot>
                 {document.status}
               </Badge>
+              <DocumentTypeBadge documentType={classification?.document_type || document.document_type} size="xs" />
+              {classification?.needs_review && (
+                <Badge variant="warning" size="xs" dot>
+                  Classification Review
+                </Badge>
+              )}
+              {workflow && (
+                <>
+                  <WorkflowStatusBadge status={workflow.workflow_status} size="xs" />
+                  <WorkflowQueueBadge queue={workflow.assigned_queue} size="xs" />
+                </>
+              )}
             </div>
             <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-              Type: {document.document_type.toUpperCase()} • Size: {(document.file_size / 1024).toFixed(1)} KB • Ingested: {new Date(document.created_at).toLocaleString()}
+              Type: {document.document_type.toUpperCase()}
+              {document.classification_confidence !== null && document.classification_confidence !== undefined
+                ? ` (${Math.round(document.classification_confidence * 100)}%)`
+                : ''}
+              {' '}• Size: {(document.file_size / 1024).toFixed(1)} KB • Ingested: {new Date(document.created_at).toLocaleString()}
             </p>
           </div>
         </div>
@@ -175,15 +314,26 @@ export function DocumentDetailsPage() {
           )}
 
           {document.status === 'completed' && (
-            <Button
-              size="sm"
-              variant="primary"
-              isLoading={isExtracting}
-              onClick={handleExtract}
-              leftIcon={<Sparkles className="w-4 h-4" />}
-            >
-              Extract Fields
-            </Button>
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                isLoading={isClassifying}
+                onClick={() => handleClassify(false)}
+                leftIcon={<Sparkles className="w-4 h-4 text-brand-400" />}
+              >
+                {classification ? 'Re-classify' : 'Classify Document'}
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                isLoading={isExtracting}
+                onClick={() => handleExtract()}
+                leftIcon={<Layers className="w-4 h-4" />}
+              >
+                Extract Fields
+              </Button>
+            </>
           )}
 
           <Button
@@ -219,6 +369,14 @@ export function DocumentDetailsPage() {
                 <span className="text-slate-400">MIME Type:</span>
                 <span className="font-mono text-slate-200 text-[11px]">{document.mime_type}</span>
               </div>
+              <div className="flex justify-between py-1 items-center">
+                <span className="text-slate-400">Classification:</span>
+                <DocumentTypeBadge documentType={classification?.document_type || document.document_type} size="xs" />
+              </div>
+              <div className="flex justify-between py-1 items-center">
+                <span className="text-slate-400">Class Confidence:</span>
+                <ConfidenceIndicator score={classification?.confidence_score ?? document.classification_confidence} />
+              </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-400">Extraction Method:</span>
                 <span className="font-mono text-brand-300 text-[11px]">
@@ -238,22 +396,55 @@ export function DocumentDetailsPage() {
           <ProcessingPipeline
             document={document}
             extraction={extraction}
+            classification={classification}
+            workflow={workflow}
             fields={fields}
             isProcessing={isProcessing}
+            isClassifying={isClassifying}
             isExtracting={isExtracting}
           />
         </div>
 
-        {/* Right Column: Tabbed Intelligence Workspace */}
+        {/* Right Column: Classification + Workflow + Tabbed Intelligence Workspace */}
         <div className="lg:col-span-2 space-y-4">
+          <ClassificationPanel
+            document={document}
+            classification={classification}
+            onClassify={handleClassify}
+            onClassificationUpdated={loadDocumentData}
+            isClassifying={isClassifying}
+          />
+
+          <WorkflowPanel
+            document={document}
+            workflow={workflow}
+            history={workflowHistory}
+            onExecuteWorkflow={handleExecuteWorkflow}
+            onWorkflowUpdated={loadDocumentData}
+            isExecuting={isExecutingWorkflow}
+          />
+
           <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
           {activeTab === 'fields' && (
             <ExtractionPanel
               fields={fields}
               documentId={document.id}
-              onExtract={handleExtract}
+              documentType={classification?.document_type || document.document_type}
+              onExtract={(modeArg) => handleExtract(modeArg)}
+              onFieldUpdated={loadDocumentData}
               isExtracting={isExtracting}
+              extractionMode={extractionMode}
+              onExtractionModeChange={setExtractionMode}
+              aiStatus={aiStatus}
+            />
+          )}
+
+          {activeTab === 'preview' && (
+            <DocumentPreview
+              documentId={document.id}
+              filename={document.filename}
+              mimeType={document.mime_type}
             />
           )}
 
@@ -270,8 +461,11 @@ export function DocumentDetailsPage() {
               <ProcessingPipeline
                 document={document}
                 extraction={extraction}
+                classification={classification}
+                workflow={workflow}
                 fields={fields}
                 isProcessing={isProcessing}
+                isClassifying={isClassifying}
                 isExtracting={isExtracting}
               />
             </div>

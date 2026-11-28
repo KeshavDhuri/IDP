@@ -11,6 +11,7 @@ import {
   X,
   Server,
   Sparkles,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../ui/Badge';
@@ -24,6 +25,7 @@ export function Sidebar({ isOpen, onClose, backendHealthy }) {
     { label: 'Documents', path: '/documents', icon: Files },
     { label: 'Upload Document', path: '/upload', icon: UploadCloud },
     { label: 'Processing & Queue', path: '/processing', icon: Cpu },
+    { label: 'Analytics & Reports', path: '/analytics', icon: BarChart3 },
     { label: 'System & Settings', path: '/settings', icon: Settings2 },
   ];
 

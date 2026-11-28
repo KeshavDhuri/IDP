@@ -1,9 +1,27 @@
 import React from 'react';
-import { CheckCircle2, Clock, AlertCircle, Loader2, FileUp, Sparkles, Cpu, Layers, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, Loader2, FileUp, Sparkles, Cpu, Layers, ShieldCheck, GitBranch } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 
-export function ProcessingPipeline({ document, extraction, fields = [], isProcessing = false, isExtracting = false }) {
+export function ProcessingPipeline({
+  document,
+  extraction,
+  classification = null,
+  workflow = null,
+  fields = [],
+  isProcessing = false,
+  isClassifying = false,
+  isExtracting = false,
+}) {
+  const hasClassification = Boolean(
+    classification ||
+      (document?.classification_confidence !== null && document?.classification_confidence !== undefined)
+  );
+  const classNeedsReview =
+    classification?.needs_review ?? document?.classification_needs_review ?? false;
+  const classType = (classification?.document_type || document?.document_type || 'unknown').toUpperCase();
+  const classConf = classification?.confidence_score ?? document?.classification_confidence;
+
   const steps = [
     {
       id: 'upload',
@@ -14,16 +32,8 @@ export function ProcessingPipeline({ document, extraction, fields = [], isProces
       detail: document ? `${document.mime_type} • ${document.stored_filename}` : 'Pending',
     },
     {
-      id: 'classification',
-      title: '2. Document Classification',
-      description: 'Categorization into Invoice, Resume, or Receipt schema',
-      icon: Sparkles,
-      status: document?.document_type && document.document_type !== 'unknown' ? 'completed' : 'completed',
-      detail: document ? `Class: ${document.document_type.toUpperCase()}` : 'Pending',
-    },
-    {
       id: 'text_extraction',
-      title: '3. Full-Text OCR & Parsing',
+      title: '2. Full-Text OCR & Parsing',
       description: 'PyMuPDF native extraction with automatic Tesseract OCR fallback',
       icon: Cpu,
       status: isProcessing
@@ -40,6 +50,24 @@ export function ProcessingPipeline({ document, extraction, fields = [], isProces
         : isProcessing
         ? 'Extracting text stream...'
         : 'Awaiting execution',
+    },
+    {
+      id: 'classification',
+      title: '3. Intelligent Document Classification',
+      description: 'Explainable rule-based categorization across 8 document schemas',
+      icon: Sparkles,
+      status: isClassifying
+        ? 'running'
+        : hasClassification
+        ? classNeedsReview
+          ? 'failed'
+          : 'completed'
+        : 'pending',
+      detail: isClassifying
+        ? 'Running classifier...'
+        : hasClassification
+        ? `${classType} (${Math.round((classConf || 0) * 100)}%)${classNeedsReview ? ' • Review' : ''}`
+        : 'Awaiting classification',
     },
     {
       id: 'structured_extraction',
@@ -66,6 +94,24 @@ export function ProcessingPipeline({ document, extraction, fields = [], isProces
       detail: fields.length > 0
         ? `${fields.filter(f => f.needs_review).length} flagged for review`
         : 'Pending field extraction',
+    },
+    {
+      id: 'workflow',
+      title: '6. Workflow Automation & Queue Routing',
+      description: 'Rule-based routing to processing or human review queues',
+      icon: GitBranch,
+      status: workflow
+        ? workflow.workflow_status === 'failed' || workflow.workflow_status === 'rejected'
+          ? 'failed'
+          : workflow.workflow_status === 'completed' || workflow.workflow_status === 'approved'
+          ? 'completed'
+          : workflow.workflow_status === 'awaiting_review'
+          ? 'failed'
+          : 'running'
+        : 'pending',
+      detail: workflow
+        ? `${workflow.assigned_queue} (${workflow.workflow_status})`
+        : 'Awaiting workflow execution',
     },
   ];
 

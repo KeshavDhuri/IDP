@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
-import { Cpu, CheckCircle2, ShieldCheck, Zap, Layers } from 'lucide-react';
+import { Cpu, CheckCircle2, ShieldCheck, Zap, Layers, Sparkles, GitBranch } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 
 export function ProcessingActivity({ metrics }) {
@@ -18,6 +18,20 @@ export function ProcessingActivity({ metrics }) {
       badge: 'Integrated',
       variant: 'emerald',
       icon: Cpu,
+    },
+    {
+      title: 'Intelligent Document Classification',
+      description: 'Explainable rule-based routing with confidence & review flags',
+      badge: 'Phase 9 Active',
+      variant: 'info',
+      icon: Sparkles,
+    },
+    {
+      title: 'Workflow Automation & Routing',
+      description: 'Priority rule engine assigning queues and HITL review states',
+      badge: 'Phase 10 Active',
+      variant: 'brand',
+      icon: GitBranch,
     },
     {
       title: 'Deterministic Field Parsing',

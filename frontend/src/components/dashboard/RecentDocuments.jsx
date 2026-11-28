@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, ArrowRight, Clock, FileCheck, AlertCircle, ArrowUpRight } from 'lucide-react';
+import { FileText, ArrowRight, Clock, FileCheck, AlertCircle, ArrowUpRight, AlertTriangle } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { DocumentTypeBadge } from '../classification/DocumentTypeBadge';
 
 export function RecentDocuments({ documents = [], isLoading = false }) {
   const getStatusBadge = (status) => {
@@ -91,8 +92,21 @@ export function RecentDocuments({ documents = [], isLoading = false }) {
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 uppercase text-[10px] font-mono text-slate-400">
-                    {doc.document_type || 'unknown'}
+                  <td className="py-3 px-4">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <DocumentTypeBadge documentType={doc.document_type} size="xs" />
+                      {doc.classification_confidence !== null && doc.classification_confidence !== undefined && (
+                        <span className="text-[10px] font-mono text-slate-300">
+                          {Math.round(doc.classification_confidence * 100)}%
+                        </span>
+                      )}
+                      {doc.classification_needs_review && (
+                        <AlertTriangle
+                          className="w-3.5 h-3.5 text-amber-400"
+                          title="Classification requires review"
+                        />
+                      )}
+                    </div>
                   </td>
                   <td className="py-3 px-4 text-slate-400 font-mono">
                     {formatFileSize(doc.file_size)}
