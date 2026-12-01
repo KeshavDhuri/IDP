@@ -56,7 +56,7 @@ class InvoiceExtractor(BaseDocumentExtractor):
         re.IGNORECASE,
     )
     TAX_AMOUNT_RE = re.compile(
-        r"\b(?:sales\s+tax|tax(?:\s*\(\s*\d+(?:\.\d+)?%\s*\))?|vat|gst)\s*[:\-]\s*([$€£₹]?\s*[\d,]+(?:\.\d{1,2})?)",
+        r"\b(?:sales\s+tax|tax(?:\s+amount)?(?:\s*\(\s*\d+(?:\.\d+)?%\s*\))?|vat|gst)\s*[:\-]\s*([$€£₹]?\s*[\d,]+(?:\.\d{1,2})?)",
         re.IGNORECASE,
     )
     DISCOUNT_RE = re.compile(
@@ -91,7 +91,12 @@ class InvoiceExtractor(BaseDocumentExtractor):
                             break
                         block_lines.append(nxt)
                     if block_lines:
-                        name = block_lines[0]
+                        name = re.sub(
+                            r"^(?:vendor|seller|supplier|customer|buyer)\s*[:\-]\s*",
+                            "",
+                            block_lines[0],
+                            flags=re.IGNORECASE,
+                        ).strip()
                         address_parts = [
                             b for b in block_lines[1:]
                             if not re.match(r"^(?:tax\s*id|gstin|vat|email|phone)\b", b, re.IGNORECASE)

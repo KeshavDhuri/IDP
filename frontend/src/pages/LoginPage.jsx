@@ -6,6 +6,7 @@ import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
+import { extractApiErrorMessage } from '../utils/errorMessage';
 
 export function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
@@ -40,7 +41,7 @@ export function LoginPage() {
       }
       navigate(from, { replace: true });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Authentication failed.';
+      const msg = extractApiErrorMessage(err, 'Authentication failed.');
       setError(msg);
       toast.error(msg);
     } finally {
@@ -114,7 +115,7 @@ export function LoginPage() {
             {isRegister && (
               <Input
                 label="Full Name"
-                placeholder="e.g. Keshav Dhuri"
+                placeholder="e.g. Jane Doe"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 leftIcon={<User className="w-4 h-4" />}

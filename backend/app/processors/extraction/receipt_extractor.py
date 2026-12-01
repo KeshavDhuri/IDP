@@ -32,7 +32,7 @@ class ReceiptExtractor(BaseDocumentExtractor):
     TAX_RE = re.compile(r"(?:sales\s+tax|tax|vat|gst)\s*[:\-]?\s*([$€£₹]?\s*[\d,]+(?:\.\d{1,2})?)", re.IGNORECASE)
     DISCOUNT_RE = re.compile(r"discount\s*[:\-]?\s*[-]?([$€£₹]?\s*[\d,]+(?:\.\d{1,2})?)", re.IGNORECASE)
     TOTAL_RE = re.compile(
-        r"(?:amount\s+paid|total\s+paid|grand\s+total|total)\s*[:\-]?\s*([$€£₹]?\s*[\d,]+(?:\.\d{1,2})?)",
+        r"(?:amount\s+paid|total\s+paid|grand\s+total|total\s+amount(?:\s+due)?|(?<!sub)(?<!line\s)\btotal)\s*[:\-]?\s*([$€£₹]?\s*[\d,]+(?:\.\d{1,2})?)",
         re.IGNORECASE,
     )
     # Matches either "Coffee Beans   2   $7.25   $14.50" or "Organic Coffee Beans   $14.50"

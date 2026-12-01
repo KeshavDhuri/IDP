@@ -25,6 +25,10 @@ class BankStatementExtractor(BaseDocumentExtractor):
     category = "bank_statement"
     extraction_method = "rule_based_bank_statement"
 
+    BANK_LABEL_RE = re.compile(
+        r"^[ \t]*(?:bank\s+name|financial\s+institution|credit\s+union|bank)\s*[:\-]\s*([A-Za-z0-9 \t&\.\-]{3,80}?)(?=[ \t]*(?:\n|$))",
+        re.IGNORECASE | re.MULTILINE,
+    )
     BANK_NAME_RE = re.compile(
         r"([A-Za-z0-9\s&\.\-]{3,60}?\b(?:bank|credit\s+union|financial)\b[^\n]{0,30})",
         re.IGNORECASE,
@@ -78,26 +82,53 @@ class BankStatementExtractor(BaseDocumentExtractor):
 
         results: List[ExtractionResult] = []
 
-        # 1. Bank Name
-        bank_match = self.BANK_NAME_RE.search(raw_text)
-        if bank_match:
-            bname = re.sub(r"\s+", " ", bank_match.group(1)).strip(" :-")
-            if "statement" not in bname.lower() or len(bname.split()) >= 2:
-                bname_clean = re.sub(r"\bstatement\b.*", "", bname, flags=re.IGNORECASE).strip()
-                if len(bname_clean) >= 4:
-                    results.append(
-                        build_result(
-                            raw_text,
-                            field_name="bank_name",
-                            extracted_value=bname_clean,
-                            original_value=bank_match.group(0).strip(),
-                            confidence_score=0.88,
-                            is_validated=True,
-                            validation_message="Bank name extracted from header.",
-                            extraction_method=self.extraction_method,
-                            match_span=(bank_match.start(), bank_match.end()),
-                        )
-                    )
+        # 1. Bank Name (prefer explicit labeled line; ignore generic heading phrases)
+        generic_headings = {
+            "bank", "account", "checking", "savings", "statement",
+            "monthly bank", "bank account", "bank statement",
+        }
+        bname_clean: Optional[str] = None
+        bank_orig: Optional[str] = None
+        bank_span: Optional[tuple] = None
+        bank_conf = 0.88
+
+        bank_label_m = self.BANK_LABEL_RE.search(raw_text)
+        if bank_label_m:
+            cand = re.sub(r"\s+", " ", bank_label_m.group(1)).strip(" :-")
+            if len(cand) >= 4 and cand.lower() not in generic_headings:
+                bname_clean = cand
+                bank_orig = bank_label_m.group(0).strip()
+                bank_span = (bank_label_m.start(), bank_label_m.end())
+                bank_conf = 0.94
+
+        if bname_clean is None:
+            for bank_match in self.BANK_NAME_RE.finditer(raw_text):
+                bname = re.sub(r"\s+", " ", bank_match.group(1)).strip(" :-")
+                cand = re.sub(r"\bstatement\b.*", "", bname, flags=re.IGNORECASE).strip()
+                if (
+                    len(cand) >= 4
+                    and cand.lower() not in generic_headings
+                    and not cand.lower().startswith("monthly ")
+                ):
+                    bname_clean = cand
+                    bank_orig = bank_match.group(0).strip()
+                    bank_span = (bank_match.start(), bank_match.end())
+                    break
+
+        if bname_clean and bank_orig and bank_span is not None:
+            results.append(
+                build_result(
+                    raw_text,
+                    field_name="bank_name",
+                    extracted_value=bname_clean,
+                    original_value=bank_orig,
+                    confidence_score=bank_conf,
+                    is_validated=True,
+                    validation_message="Bank name extracted from header.",
+                    extraction_method=self.extraction_method,
+                    match_span=bank_span,
+                )
+            )
 
         # 2. Account Holder
         holder_res = extract_labeled_pattern(

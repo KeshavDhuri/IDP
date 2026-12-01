@@ -1,0 +1,205 @@
+fixture_id,modality,quality_tier,category,source_mode,field_name,expected_value,actual_value,exact_match,normalized_match,confidence,is_validated,needs_review,is_sensitive
+RES-01,native_pdf,clean,resume,native_pdf_e2e,full_name,Elena Rostova,Elena Rostova,True,True,0.92,True,False,False
+RES-01,native_pdf,clean,resume,native_pdf_e2e,email,elena.rostova@example.test,elena.rostova@example.test,True,True,0.95,True,False,False
+RES-01,native_pdf,clean,resume,native_pdf_e2e,phone,+1 415 555 0142,+14155550142,False,True,0.9,True,False,False
+RES-01,native_pdf,clean,resume,native_pdf_e2e,cgpa,8.92,8.92,True,True,0.95,True,False,False
+RES-01,native_pdf,clean,resume,native_pdf_e2e,graduation_year,2019,,False,False,0.0,False,True,False
+RES-01,native_pdf,clean,resume,native_pdf_e2e,skills,"[""Python"", ""FastAPI"", ""SQLAlchemy"", ""MySQL"", ""Docker"", ""PyMuPDF""]","Docker, FastAPI, MySQL, Python",False,False,0.9,True,False,False
+RES-02,native_pdf,multi_column,resume,native_pdf_e2e,full_name,Marcus Vance,Marcus Vance,True,True,0.92,True,False,False
+RES-02,native_pdf,multi_column,resume,native_pdf_e2e,email,marcus.vance@example.test,marcus.vance@example.test,True,True,0.95,True,False,False
+RES-02,native_pdf,multi_column,resume,native_pdf_e2e,phone,+1 312 555 0198,+13125550198,False,True,0.9,True,False,False
+RES-02,native_pdf,multi_column,resume,native_pdf_e2e,skills,"[""Python"", ""React"", ""TypeScript"", ""PostgreSQL""]","AWS, PostgreSQL, Python, React, TypeScript",False,True,0.7,True,False,False
+RES-03,png,clean,resume,live_ocr_e2e,full_name,Priya Nair,Priya Nair,True,True,0.92,True,False,False
+RES-03,png,clean,resume,live_ocr_e2e,email,priya.nair@example.test,priya.nair@example.test,True,True,0.95,True,False,False
+RES-03,png,clean,resume,live_ocr_e2e,phone,+91 98201 11223,+919820111223,False,True,0.9,True,False,False
+RES-03,png,clean,resume,live_ocr_e2e,skills,"[""SQL"", ""Python"", ""Tableau"", ""Excel""]","Python, SQL",False,False,0.7,True,False,False
+RES-04,jpeg,noisy,resume,live_ocr_e2e,full_name,David Kim,David Kim,True,True,0.92,True,False,False
+RES-04,jpeg,noisy,resume,live_ocr_e2e,email,david.kim@example.test,david.kim@example.test,True,True,0.95,True,False,False
+RES-04,jpeg,noisy,resume,live_ocr_e2e,phone,+1 206 555 0114,+12065550114,False,True,0.9,True,False,False
+RES-04,jpeg,noisy,resume,live_ocr_e2e,skills,"[""Go"", ""Kubernetes"", ""Terraform"", ""Linux""]","Go, Kubernetes, Linux, Terraform",False,True,0.7,True,False,False
+RES-05,native_pdf,clean,resume,native_pdf_e2e,full_name,Sophia Alverez,Sophia Alverez,True,True,0.92,True,False,False
+RES-05,native_pdf,clean,resume,native_pdf_e2e,email,sophia.alverez@example.test,sophia.alverez@example.test,True,True,0.95,True,False,False
+RES-05,native_pdf,clean,resume,native_pdf_e2e,phone,+1 617 555 0175,+16175550175,False,True,0.9,True,False,False
+RES-05,native_pdf,clean,resume,native_pdf_e2e,graduation_year,2022,,False,False,0.0,False,True,False
+RES-05,native_pdf,clean,resume,native_pdf_e2e,skills,"[""Python"", ""PyTorch"", ""Scikit-Learn"", ""FastAPI""]",,False,False,0.0,False,True,False
+RES-06,scanned_pdf,clean,resume,live_ocr_e2e,full_name,Liam OConnor,Liam OConnor,True,True,0.92,True,False,False
+RES-06,scanned_pdf,clean,resume,live_ocr_e2e,email,liam.oconnor@example.test,liam.oconnor@example.test,True,True,0.95,True,False,False
+RES-06,scanned_pdf,clean,resume,live_ocr_e2e,phone,+44 7700 900123,+447700900123,False,True,0.9,True,False,False
+RES-06,scanned_pdf,clean,resume,live_ocr_e2e,skills,"[""Java"", ""Spring Boot"", ""Kafka"", ""MySQL""]","Java, Kafka, MySQL, Spring, Spring Boot",False,True,0.7,True,False,False
+RES-07,native_pdf,clean,resume,native_pdf_e2e,full_name,Hannah Bergstrom,Hannah Bergstrom,True,True,0.92,True,False,False
+RES-07,native_pdf,clean,resume,native_pdf_e2e,email,hannah.bergstrom@example.test,hannah.bergstrom@example.test,True,True,0.95,True,False,False
+RES-07,native_pdf,clean,resume,native_pdf_e2e,phone,+1 512 555 0133,+15125550133,False,True,0.9,True,False,False
+RES-07,native_pdf,clean,resume,native_pdf_e2e,cgpa,9.10,9.1,False,True,0.95,True,False,False
+RES-07,native_pdf,clean,resume,native_pdf_e2e,skills,"[""C++"", ""Rust"", ""Linux"", ""Embedded Systems""]","C, C++, Linux, Rust",False,False,0.7,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,invoice_number,INV-2026-1001,INV-2026-1001,True,True,0.95,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,vendor_name,Summit Cloud Infrastructure Inc.,Summit Cloud Infrastructure Inc.,True,True,0.88,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,invoice_date,2026-03-01,2026-03-01,True,True,0.9,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,due_date,2026-03-31,2026-03-31,True,True,0.9,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,currency,USD,USD,True,True,0.92,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,subtotal,700.00,700.00,True,True,0.92,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,discount,50.00,50.00,True,True,0.88,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,tax_amount,65.00,65.00,True,True,0.9,True,False,False
+INV-01,native_pdf,clean,invoice,native_pdf_e2e,total_amount,715.00,715.00,True,True,0.94,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,invoice_number,INV-BW-4402,INV-BW-4402,True,True,0.95,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,vendor_name,Bluewater Freight Systems,Bluewater Freight Systems,True,True,0.88,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,invoice_date,2026-04-05,2026-04-05,True,True,0.9,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,due_date,2026-05-05,2026-05-05,True,True,0.9,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,subtotal,500.00,500.00,True,True,0.92,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,tax_amount,50.00,50.00,True,True,0.9,True,False,False
+INV-02,native_pdf,clean,invoice,native_pdf_e2e,total_amount,550.00,550.00,True,True,0.94,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,invoice_number,INV-7789,INV-7789,True,True,0.95,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,vendor_name,Apex Design Studio Ltd,Apex Design Studio Ltd,True,True,0.88,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,invoice_date,2026-02-14,2026-02-14,True,True,0.9,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,due_date,2026-03-14,2026-03-14,True,True,0.9,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,subtotal,400.00,400.00,True,True,0.92,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,tax_amount,40.00,40.00,True,True,0.9,True,False,False
+INV-03,png,clean,invoice,live_ocr_e2e,total_amount,440.00,440.00,True,True,0.94,True,False,False
+INV-04,jpeg,clean,invoice,live_ocr_e2e,invoice_number,INV-3091,INV-3091,True,True,0.95,True,False,False
+INV-04,jpeg,clean,invoice,live_ocr_e2e,vendor_name,Harbor Hardware Supply,Harbor Hardware Supply,True,True,0.88,True,False,False
+INV-04,jpeg,clean,invoice,live_ocr_e2e,invoice_date,2026-01-20,2026-01-20,True,True,0.9,True,False,False
+INV-04,jpeg,clean,invoice,live_ocr_e2e,subtotal,259.55,259.55,True,True,0.92,True,False,False
+INV-04,jpeg,clean,invoice,live_ocr_e2e,tax_amount,25.95,25.95,True,True,0.9,True,False,False
+INV-04,jpeg,clean,invoice,live_ocr_e2e,total_amount,285.50,285.50,True,True,0.94,True,False,False
+INV-05,native_pdf,clean,invoice,native_pdf_e2e,invoice_number,INV-EU-902,INV-EU-902,True,True,0.95,True,False,False
+INV-05,native_pdf,clean,invoice,native_pdf_e2e,vendor_name,EuroGrid Telemetry GmbH,EuroGrid Telemetry GmbH,True,True,0.88,True,False,False
+INV-05,native_pdf,clean,invoice,native_pdf_e2e,currency,EUR,EUR,True,True,0.92,True,False,False
+INV-05,native_pdf,clean,invoice,native_pdf_e2e,subtotal,600.00,600.00,True,True,0.92,True,False,False
+INV-05,native_pdf,clean,invoice,native_pdf_e2e,tax_amount,114.00,114.00,True,True,0.9,True,False,False
+INV-05,native_pdf,clean,invoice,native_pdf_e2e,total_amount,714.00,714.00,True,True,0.94,True,False,False
+INV-06,scanned_pdf,clean,invoice,live_ocr_e2e,invoice_number,INV-8840,INV-8840,True,True,0.95,True,False,False
+INV-06,scanned_pdf,clean,invoice,live_ocr_e2e,vendor_name,Keystone Security Services,Keystone Security Services,True,True,0.88,True,False,False
+INV-06,scanned_pdf,clean,invoice,live_ocr_e2e,subtotal,900.00,900.00,True,True,0.92,True,False,False
+INV-06,scanned_pdf,clean,invoice,live_ocr_e2e,tax_amount,90.00,90.00,True,True,0.9,True,False,False
+INV-06,scanned_pdf,clean,invoice,live_ocr_e2e,total_amount,990.00,990.00,True,True,0.94,True,False,False
+INV-07,native_pdf,inconsistent,invoice,native_pdf_e2e,invoice_number,INV-5512,INV-5512,True,True,0.95,True,False,False
+INV-07,native_pdf,inconsistent,invoice,native_pdf_e2e,vendor_name,Crescent Office Supplies,Crescent Office Supplies,True,True,0.88,True,False,False
+INV-07,native_pdf,inconsistent,invoice,native_pdf_e2e,subtotal,200.00,200.00,True,True,0.92,True,False,False
+INV-07,native_pdf,inconsistent,invoice,native_pdf_e2e,tax_amount,20.00,20.00,True,True,0.9,True,False,False
+INV-07,native_pdf,inconsistent,invoice,native_pdf_e2e,total_amount,350.00,350.00,True,True,0.5,False,True,False
+REC-01,native_pdf,clean,receipt,native_pdf_e2e,merchant_name,Green Valley Market,Green Valley Market,True,True,0.92,True,False,False
+REC-01,native_pdf,clean,receipt,native_pdf_e2e,transaction_date,2026-05-02,2026-05-02,True,True,0.9,True,False,False
+REC-01,native_pdf,clean,receipt,native_pdf_e2e,tax_amount,1.12,1.12,True,True,0.9,True,False,False
+REC-01,native_pdf,clean,receipt,native_pdf_e2e,total_amount,15.12,15.12,True,True,0.93,True,False,False
+REC-02,jpeg,clean,receipt,live_ocr_e2e,merchant_name,Harbor Roast Coffee,Harbor Roast Coffee,True,True,0.92,True,False,False
+REC-02,jpeg,clean,receipt,live_ocr_e2e,transaction_date,2026-05-14,2026-05-14,True,True,0.9,True,False,False
+REC-02,jpeg,clean,receipt,live_ocr_e2e,tax_amount,1.04,1.04,True,True,0.9,True,False,False
+REC-02,jpeg,clean,receipt,live_ocr_e2e,total_amount,14.04,14.04,True,True,0.93,True,False,False
+REC-03,png,clean,receipt,live_ocr_e2e,merchant_name,Beacon Health Pharmacy,,False,False,0.0,False,True,False
+REC-03,png,clean,receipt,live_ocr_e2e,transaction_date,2026-03-19,2026-03-19,True,True,0.9,True,False,False
+REC-03,png,clean,receipt,live_ocr_e2e,discount,2.00,2.00,True,True,0.88,True,False,False
+REC-03,png,clean,receipt,live_ocr_e2e,tax_amount,1.20,1.20,True,True,0.9,True,False,False
+REC-03,png,clean,receipt,live_ocr_e2e,total_amount,25.20,25.20,True,True,0.93,True,False,False
+REC-04,scanned_pdf,low_res,receipt,live_ocr_e2e,merchant_name,Metro Fuel Station,Metro Fuel Station,True,True,0.92,True,False,False
+REC-04,scanned_pdf,low_res,receipt,live_ocr_e2e,transaction_date,2026-04-18,2026-04-18,True,True,0.9,True,False,False
+REC-04,scanned_pdf,low_res,receipt,live_ocr_e2e,tax_amount,3.04,3.04,True,True,0.9,True,False,False
+REC-04,scanned_pdf,low_res,receipt,live_ocr_e2e,total_amount,41.04,41.04,True,True,0.93,True,False,False
+REC-05,native_pdf,partial,receipt,native_pdf_e2e,merchant_name,City Books & Stationery,,False,False,0.0,False,True,False
+REC-05,native_pdf,partial,receipt,native_pdf_e2e,transaction_date,2026-02-28,2026-02-28,True,True,0.9,True,False,False
+REC-05,native_pdf,partial,receipt,native_pdf_e2e,total_amount,24.00,24.00,True,True,0.93,True,False,False
+REC-06,native_pdf,clean,receipt,native_pdf_e2e,merchant_name,Pine Ridge Hardware,Pine Ridge Hardware,True,True,0.92,True,False,False
+REC-06,native_pdf,clean,receipt,native_pdf_e2e,transaction_date,2026-06-08,2026-06-08,True,True,0.9,True,False,False
+REC-06,native_pdf,clean,receipt,native_pdf_e2e,tax_amount,2.40,2.40,True,True,0.9,True,False,False
+REC-06,native_pdf,clean,receipt,native_pdf_e2e,total_amount,32.40,32.40,True,True,0.93,True,False,False
+ID-01,native_pdf,clean,identity_document,native_pdf_e2e,identity_document_type,National Identity Card,National ID,False,False,0.92,True,False,False
+ID-01,native_pdf,clean,identity_document,native_pdf_e2e,full_name,Aarav Sample Citizen,Aarav Sample Citizen,True,True,0.86,True,False,False
+ID-01,native_pdf,clean,identity_document,native_pdf_e2e,document_number,**********0001,**********0001,True,True,0.9,True,False,True
+ID-01,native_pdf,clean,identity_document,native_pdf_e2e,date_of_birth,1995-07-15,1995-07-15,True,True,0.9,True,False,False
+ID-02,png,clean,identity_document,live_ocr_e2e,identity_document_type,Driver License,Driver License,True,True,0.92,True,False,False
+ID-02,png,clean,identity_document,live_ocr_e2e,full_name,Clara Sample Driver,Clara Sample Driver,True,True,0.86,True,False,False
+ID-02,png,clean,identity_document,live_ocr_e2e,document_number,********7788,********7788,True,True,0.9,True,False,True
+ID-02,png,clean,identity_document,live_ocr_e2e,date_of_birth,1992-03-22,1992-03-22,True,True,0.9,True,False,False
+ID-03,jpeg,clean,identity_document,live_ocr_e2e,identity_document_type,Passport,Passport,True,True,0.92,True,False,False
+ID-03,jpeg,clean,identity_document,live_ocr_e2e,full_name,Jonah Test Traveler,Jonah Test Traveler,True,True,0.86,True,False,False
+ID-03,jpeg,clean,identity_document,live_ocr_e2e,document_number,*******4421,*******4421,True,True,0.9,True,False,True
+ID-03,jpeg,clean,identity_document,live_ocr_e2e,date_of_birth,1988-11-04,1988-11-04,True,True,0.9,True,False,False
+ID-04,scanned_pdf,clean,identity_document,live_ocr_e2e,identity_document_type,Tax Identification Card,,False,False,0.0,False,True,False
+ID-04,scanned_pdf,clean,identity_document,live_ocr_e2e,full_name,Maya Sample Taxpayer,Maya Sample Taxpayer,True,True,0.86,True,False,False
+ID-04,scanned_pdf,clean,identity_document,live_ocr_e2e,document_number,******9201,******9201,True,True,0.9,True,False,True
+ID-04,scanned_pdf,clean,identity_document,live_ocr_e2e,date_of_birth,1990-09-12,1990-09-12,True,True,0.9,True,False,False
+ID-05,native_pdf,expired,identity_document,native_pdf_e2e,identity_document_type,National Identity Card,National ID,False,False,0.92,True,False,False
+ID-05,native_pdf,expired,identity_document,native_pdf_e2e,full_name,Victor Expired Fixture,Victor Expired Fixture,True,True,0.86,True,False,False
+ID-05,native_pdf,expired,identity_document,native_pdf_e2e,document_number,*******0-88,********0-88,False,False,0.9,True,False,True
+ID-05,native_pdf,expired,identity_document,native_pdf_e2e,date_of_birth,1985-02-10,1985-02-10,True,True,0.9,True,False,False
+ID-05,native_pdf,expired,identity_document,native_pdf_e2e,expiry_date,2022-01-01,2022-01-01,True,True,0.65,False,True,False
+ACAD-01,native_pdf,clean,academic_certificate,native_pdf_e2e,student_name,Rohan Deshmukh,Rohan Deshmukh,True,True,0.88,True,False,False
+ACAD-01,native_pdf,clean,academic_certificate,native_pdf_e2e,institution,Pacific Institute of Technology,Pacific Institute of Technology,True,True,0.85,True,False,False
+ACAD-01,native_pdf,clean,academic_certificate,native_pdf_e2e,qualification,Bachelor of Technology in Computer Science,B.Tech,False,False,0.9,True,False,False
+ACAD-01,native_pdf,clean,academic_certificate,native_pdf_e2e,cgpa,9.15,9.15,True,True,0.95,True,False,False
+ACAD-01,native_pdf,clean,academic_certificate,native_pdf_e2e,graduation_year,2024,,False,False,0.0,False,True,False
+ACAD-02,png,clean,academic_certificate,live_ocr_e2e,student_name,Ananya Kulkarni,Ananya Kulkarni,True,True,0.88,True,False,False
+ACAD-02,png,clean,academic_certificate,live_ocr_e2e,institution,National Science Academy,National Science Academy,True,True,0.85,True,False,False
+ACAD-02,png,clean,academic_certificate,live_ocr_e2e,qualification,Bachelor of Science,B.Sc,False,False,0.9,True,False,False
+ACAD-02,png,clean,academic_certificate,live_ocr_e2e,percentage,88.5%,88.5,False,False,0.95,True,False,False
+ACAD-02,png,clean,academic_certificate,live_ocr_e2e,graduation_year,2023,,False,False,0.0,False,True,False
+ACAD-03,native_pdf,clean,academic_certificate,native_pdf_e2e,student_name,Elena Vance,Elena Vance,True,True,0.88,True,False,False
+ACAD-03,native_pdf,clean,academic_certificate,native_pdf_e2e,institution,Atlantic Technical University,Atlantic Technical University,True,True,0.85,True,False,False
+ACAD-03,native_pdf,clean,academic_certificate,native_pdf_e2e,qualification,Master of Science in Data Engineering,M.Sc,False,False,0.9,True,False,False
+ACAD-03,native_pdf,clean,academic_certificate,native_pdf_e2e,cgpa,9.40,9.4,False,True,0.95,True,False,False
+ACAD-03,native_pdf,clean,academic_certificate,native_pdf_e2e,graduation_year,2025,,False,False,0.0,False,True,False
+ACAD-04,jpeg,clean,academic_certificate,live_ocr_e2e,student_name,Samuel Brooks,Samuel Brooks,True,True,0.88,True,False,False
+ACAD-04,jpeg,clean,academic_certificate,live_ocr_e2e,institution,Oakridge Technical College,Oakridge Technical College,True,True,0.85,True,False,False
+ACAD-04,jpeg,clean,academic_certificate,live_ocr_e2e,qualification,Diploma in Electronics,Diploma,False,False,0.9,True,False,False
+ACAD-04,jpeg,clean,academic_certificate,live_ocr_e2e,cgpa,8.20,8.2,False,True,0.95,True,False,False
+ACAD-05,native_pdf,clean,academic_certificate,native_pdf_e2e,student_name,Grace Chen,Grace Chen,True,True,0.88,True,False,False
+ACAD-05,native_pdf,clean,academic_certificate,native_pdf_e2e,institution,Harbor State University,UNIVERSITY TRANSCRIPT - PAGE 1,False,False,0.85,True,False,False
+ACAD-05,native_pdf,clean,academic_certificate,native_pdf_e2e,qualification,Bachelor of Engineering,B.E.,False,False,0.9,True,False,False
+ACAD-05,native_pdf,clean,academic_certificate,native_pdf_e2e,cgpa,8.85,8.85,True,True,0.95,True,False,False
+ACAD-05,native_pdf,clean,academic_certificate,native_pdf_e2e,graduation_year,2024,,False,False,0.0,False,True,False
+ACAD-06,scanned_pdf,clean,academic_certificate,live_ocr_e2e,student_name,Vikram Patel,Vikram Patel,True,True,0.88,True,False,False
+ACAD-06,scanned_pdf,clean,academic_certificate,live_ocr_e2e,institution,Horizon Engineering College,Horizon Engineering College,True,True,0.85,True,False,False
+ACAD-06,scanned_pdf,clean,academic_certificate,live_ocr_e2e,qualification,Bachelor of Technology,B.Tech,False,False,0.9,True,False,False
+ACAD-06,scanned_pdf,clean,academic_certificate,live_ocr_e2e,percentage,82%,82.0,False,False,0.95,True,False,False
+ACAD-06,scanned_pdf,clean,academic_certificate,live_ocr_e2e,graduation_year,2023,,False,False,0.0,False,True,False
+BANK-01,native_pdf,clean,bank_statement,native_pdf_e2e,bank_name,Meridian National Bank,Meridian National Bank,True,True,0.94,True,False,False
+BANK-01,native_pdf,clean,bank_statement,native_pdf_e2e,account_number,********3456,********3456,True,True,0.92,True,False,True
+BANK-01,native_pdf,clean,bank_statement,native_pdf_e2e,opening_balance,5000.00,5000.00,True,True,0.93,True,False,False
+BANK-01,native_pdf,clean,bank_statement,native_pdf_e2e,total_credits,2500.00,2500.00,True,True,0.9,True,False,False
+BANK-01,native_pdf,clean,bank_statement,native_pdf_e2e,total_debits,1200.00,1200.00,True,True,0.9,True,False,False
+BANK-01,native_pdf,clean,bank_statement,native_pdf_e2e,closing_balance,6300.00,6300.00,True,True,0.93,True,False,False
+BANK-02,png,clean,bank_statement,live_ocr_e2e,bank_name,Harbor Trust Savings Bank,Harbor Trust Savings Bank,True,True,0.94,True,False,False
+BANK-02,png,clean,bank_statement,live_ocr_e2e,account_number,********2233,********2233,True,True,0.92,True,False,True
+BANK-02,png,clean,bank_statement,live_ocr_e2e,opening_balance,1500.00,1500.00,True,True,0.93,True,False,False
+BANK-02,png,clean,bank_statement,live_ocr_e2e,total_credits,500.00,500.00,True,True,0.9,True,False,False
+BANK-02,png,clean,bank_statement,live_ocr_e2e,total_debits,200.00,200.00,True,True,0.9,True,False,False
+BANK-02,png,clean,bank_statement,live_ocr_e2e,closing_balance,1800.00,1800.00,True,True,0.93,True,False,False
+BANK-03,scanned_pdf,clean,bank_statement,live_ocr_e2e,bank_name,Civic Federal Bank,Civic Federal Bank,True,True,0.94,True,False,False
+BANK-03,scanned_pdf,clean,bank_statement,live_ocr_e2e,account_number,********1100,********1100,True,True,0.92,True,False,True
+BANK-03,scanned_pdf,clean,bank_statement,live_ocr_e2e,opening_balance,2000.00,2000.00,True,True,0.93,True,False,False
+BANK-03,scanned_pdf,clean,bank_statement,live_ocr_e2e,total_credits,1000.00,1000.00,True,True,0.9,True,False,False
+BANK-03,scanned_pdf,clean,bank_statement,live_ocr_e2e,total_debits,400.00,400.00,True,True,0.9,True,False,False
+BANK-03,scanned_pdf,clean,bank_statement,live_ocr_e2e,closing_balance,2600.00,2600.00,True,True,0.93,True,False,False
+BANK-04,native_pdf,inconsistent,bank_statement,native_pdf_e2e,bank_name,Summit Commercial Bank,Summit Commercial Bank,True,True,0.94,True,False,False
+BANK-04,native_pdf,inconsistent,bank_statement,native_pdf_e2e,account_number,********4455,********4455,True,True,0.92,True,False,True
+BANK-04,native_pdf,inconsistent,bank_statement,native_pdf_e2e,opening_balance,3000.00,3000.00,True,True,0.93,True,False,False
+BANK-04,native_pdf,inconsistent,bank_statement,native_pdf_e2e,total_credits,1000.00,1000.00,True,True,0.9,True,False,False
+BANK-04,native_pdf,inconsistent,bank_statement,native_pdf_e2e,total_debits,500.00,500.00,True,True,0.9,True,False,False
+BANK-04,native_pdf,inconsistent,bank_statement,native_pdf_e2e,closing_balance,4900.00,4900.00,True,True,0.5,False,True,False
+BANK-05,jpeg,clean,bank_statement,live_ocr_e2e,bank_name,Oakridge Credit Union,Oakridge Credit Union,True,True,0.94,True,False,False
+BANK-05,jpeg,clean,bank_statement,live_ocr_e2e,account_number,********8899,********8899,True,True,0.92,True,False,True
+BANK-05,jpeg,clean,bank_statement,live_ocr_e2e,opening_balance,800.00,800.00,True,True,0.93,True,False,False
+BANK-05,jpeg,clean,bank_statement,live_ocr_e2e,total_credits,200.00,200.00,True,True,0.9,True,False,False
+BANK-05,jpeg,clean,bank_statement,live_ocr_e2e,total_debits,100.00,100.00,True,True,0.9,True,False,False
+BANK-05,jpeg,clean,bank_statement,live_ocr_e2e,closing_balance,900.00,900.00,True,True,0.93,True,False,False
+BANK-06,native_pdf,clean,bank_statement,native_pdf_e2e,bank_name,Cascade National Bank,Cascade National Bank,True,True,0.94,True,False,False
+BANK-06,native_pdf,clean,bank_statement,native_pdf_e2e,account_number,********5544,********5544,True,True,0.92,True,False,True
+BANK-06,native_pdf,clean,bank_statement,native_pdf_e2e,opening_balance,10000.00,10000.00,True,True,0.93,True,False,False
+BANK-06,native_pdf,clean,bank_statement,native_pdf_e2e,total_credits,4000.00,4000.00,True,True,0.9,True,False,False
+BANK-06,native_pdf,clean,bank_statement,native_pdf_e2e,total_debits,1500.00,1500.00,True,True,0.9,True,False,False
+BANK-06,native_pdf,clean,bank_statement,native_pdf_e2e,closing_balance,12500.00,12500.00,True,True,0.93,True,False,False
+LEG-01,native_pdf,clean,legal_document,native_pdf_e2e,legal_document_type,Non-Disclosure Agreement,Non-Disclosure Agreement,True,True,0.9,True,False,False
+LEG-01,native_pdf,clean,legal_document,native_pdf_e2e,title,Mutual Confidentiality and Non-Disclosure Agreement,MUTUAL NON-DISCLOSURE AGREEMENT,False,False,0.88,True,False,False
+LEG-01,native_pdf,clean,legal_document,native_pdf_e2e,effective_date,2026-01-15,2026-01-15,True,True,0.88,True,False,False
+LEG-01,native_pdf,clean,legal_document,native_pdf_e2e,expiry_date,2028-01-15,2028-01-15,True,True,0.88,True,False,False
+LEG-02,native_pdf,clean,legal_document,native_pdf_e2e,legal_document_type,Service Agreement,Service Agreement,True,True,0.9,True,False,False
+LEG-02,native_pdf,clean,legal_document,native_pdf_e2e,effective_date,2026-02-01,2026-02-01,True,True,0.88,True,False,False
+LEG-02,native_pdf,clean,legal_document,native_pdf_e2e,contract_value,120000.00,120000.00,True,True,0.88,True,False,False
+LEG-03,png,clean,legal_document,live_ocr_e2e,legal_document_type,Lease Agreement,Lease Agreement,True,True,0.9,True,False,False
+LEG-03,png,clean,legal_document,live_ocr_e2e,effective_date,2026-03-01,2026-03-01,True,True,0.88,True,False,False
+LEG-03,png,clean,legal_document,live_ocr_e2e,expiry_date,2029-03-01,2029-03-01,True,True,0.88,True,False,False
+LEG-03,png,clean,legal_document,live_ocr_e2e,contract_value,48000.00,48000.00,True,True,0.88,True,False,False
+LEG-04,jpeg,clean,legal_document,live_ocr_e2e,legal_document_type,Employment Agreement,Employment Agreement,True,True,0.9,True,False,False
+LEG-04,jpeg,clean,legal_document,live_ocr_e2e,effective_date,2026-04-01,2026-04-01,True,True,0.88,True,False,False
+LEG-04,jpeg,clean,legal_document,live_ocr_e2e,contract_value,150000.00,150000.00,True,True,0.88,True,False,False
+LEG-05,scanned_pdf,clean,legal_document,live_ocr_e2e,legal_document_type,Power of Attorney,Power of Attorney,True,True,0.9,True,False,False
+LEG-05,scanned_pdf,clean,legal_document,live_ocr_e2e,effective_date,2026-05-01,2026-05-01,True,True,0.88,True,False,False
+LEG-06,native_pdf,partial,legal_document,native_pdf_e2e,effective_date,2026-06-15,2026-06-15,True,True,0.88,True,False,False

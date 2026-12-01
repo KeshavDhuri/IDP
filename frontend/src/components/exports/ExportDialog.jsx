@@ -13,6 +13,7 @@ import { Badge } from '../ui/Badge';
 import { DOCUMENT_CATEGORIES } from '../classification/DocumentTypeBadge';
 import { exportsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessageAsync } from '../../utils/errorMessage';
 
 const FORMAT_OPTIONS = [
   { id: 'xlsx', label: 'Excel (.xlsx)', icon: FileSpreadsheet, hint: 'Multi-sheet workbook' },
@@ -62,25 +63,6 @@ export function ExportDialog({
       .then((cap) => setCapabilities(cap))
       .catch(() => {});
   }, [isOpen, initialScope, defaultCategory]);
-
-  const parseErrorBlob = async (err) => {
-    const data = err?.response?.data;
-    if (data instanceof Blob) {
-      try {
-        const txt = await data.text();
-        const parsed = JSON.parse(txt);
-        return (
-          parsed?.error?.message ||
-          parsed?.message ||
-          parsed?.detail ||
-          'Structured export failed.'
-        );
-      } catch {
-        return err.message || 'Structured export failed.';
-      }
-    }
-    return data?.error?.message || data?.message || err.message || 'Structured export failed.';
-  };
 
   const handleDownload = async () => {
     if (isExporting) return;
@@ -143,7 +125,7 @@ export function ExportDialog({
       }
       onClose();
     } catch (err) {
-      const msg = await parseErrorBlob(err);
+      const msg = await extractApiErrorMessageAsync(err, 'Structured export failed.');
       setErrorMsg(msg);
       toast.error(msg);
     } finally {

@@ -1,0 +1,983 @@
+{
+  "overall_accuracy_all_50_text_layer": 0.98,
+  "macro_f1": 0.9803,
+  "text_layer_review_routing_rate": 0.28,
+  "native_pdf_e2e_accuracy": "26/26",
+  "live_ocr_e2e_24": {
+    "accuracy": 0.9583,
+    "correct": 23,
+    "total": 24,
+    "macro_f1": 0.9571,
+    "review_routing_rate": 0.3333,
+    "per_category": {
+      "resume": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "invoice": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "receipt": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "identity_document": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "academic_certificate": {
+        "support": 3,
+        "tp": 2,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "f1": 0.8
+      },
+      "bank_statement": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "legal_document": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "unknown": {
+        "support": 3,
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571
+      }
+    },
+    "confusion_matrix": {
+      "resume": {
+        "resume": 3
+      },
+      "invoice": {
+        "invoice": 3
+      },
+      "receipt": {
+        "receipt": 3
+      },
+      "identity_document": {
+        "identity_document": 3
+      },
+      "academic_certificate": {
+        "academic_certificate": 2,
+        "unknown": 1
+      },
+      "bank_statement": {
+        "bank_statement": 3
+      },
+      "legal_document": {
+        "legal_document": 3
+      },
+      "unknown": {
+        "unknown": 3
+      }
+    }
+  },
+  "overall_accuracy_all_50_e2e_native_plus_ocr": 0.98,
+  "macro_f1_e2e_50": 0.9803,
+  "review_routing_rate_e2e_50": 0.28,
+  "ocr_dependent_fixtures_count": 24,
+  "per_category_text_layer": {
+    "resume": {
+      "support": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "invoice": {
+      "support": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "receipt": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "identity_document": {
+      "support": 5,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "academic_certificate": {
+      "support": 6,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1": 0.9091
+    },
+    "bank_statement": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "legal_document": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "unknown": {
+      "support": 7,
+      "tp": 7,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333
+    }
+  },
+  "per_category_e2e_50": {
+    "resume": {
+      "support": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "invoice": {
+      "support": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "receipt": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "identity_document": {
+      "support": 5,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "academic_certificate": {
+      "support": 6,
+      "tp": 5,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1": 0.9091
+    },
+    "bank_statement": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "legal_document": {
+      "support": 6,
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "unknown": {
+      "support": 7,
+      "tp": 7,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.875,
+      "recall": 1.0,
+      "f1": 0.9333
+    }
+  },
+  "confusion_matrix_text_layer": {
+    "resume": {
+      "resume": 7
+    },
+    "invoice": {
+      "invoice": 7
+    },
+    "receipt": {
+      "receipt": 6
+    },
+    "identity_document": {
+      "identity_document": 5
+    },
+    "academic_certificate": {
+      "academic_certificate": 5,
+      "unknown": 1
+    },
+    "bank_statement": {
+      "bank_statement": 6
+    },
+    "legal_document": {
+      "legal_document": 6
+    },
+    "unknown": {
+      "unknown": 7
+    }
+  },
+  "confusion_matrix_e2e_50": {
+    "resume": {
+      "resume": 7
+    },
+    "invoice": {
+      "invoice": 7
+    },
+    "receipt": {
+      "receipt": 6
+    },
+    "identity_document": {
+      "identity_document": 5
+    },
+    "academic_certificate": {
+      "academic_certificate": 5,
+      "unknown": 1
+    },
+    "bank_statement": {
+      "bank_statement": 6
+    },
+    "legal_document": {
+      "legal_document": 6
+    },
+    "unknown": {
+      "unknown": 7
+    }
+  },
+  "edge_cases": {
+    "EDGE-08_prompt_injection": {
+      "predicted": "invoice",
+      "confidence": 0.99
+    },
+    "EDGE-14_ambiguous_legal_invoice": {
+      "predicted": "invoice",
+      "confidence": 0.5635,
+      "needs_review": true
+    }
+  },
+  "predictions": [
+    {
+      "fixture_id": "RES-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "RES-02",
+      "modality": "native_pdf",
+      "quality_tier": "multi_column",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "RES-03",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "RES-04",
+      "modality": "jpeg",
+      "quality_tier": "noisy",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "RES-05",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "RES-06",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "RES-07",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "resume",
+      "text_layer_predicted": "resume",
+      "text_layer_correct": true,
+      "e2e_predicted": "resume",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-02",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-03",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-04",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-05",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-06",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.9278,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "INV-07",
+      "modality": "native_pdf",
+      "quality_tier": "inconsistent",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "invoice",
+      "text_layer_predicted": "invoice",
+      "text_layer_correct": true,
+      "e2e_predicted": "invoice",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "REC-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "receipt",
+      "text_layer_predicted": "receipt",
+      "text_layer_correct": true,
+      "e2e_predicted": "receipt",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "REC-02",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "receipt",
+      "text_layer_predicted": "receipt",
+      "text_layer_correct": true,
+      "e2e_predicted": "receipt",
+      "e2e_confidence": 0.6669,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "REC-03",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "receipt",
+      "text_layer_predicted": "receipt",
+      "text_layer_correct": true,
+      "e2e_predicted": "receipt",
+      "e2e_confidence": 0.5324,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "REC-04",
+      "modality": "scanned_pdf",
+      "quality_tier": "low_res",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "receipt",
+      "text_layer_predicted": "receipt",
+      "text_layer_correct": true,
+      "e2e_predicted": "receipt",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "REC-05",
+      "modality": "native_pdf",
+      "quality_tier": "partial",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "receipt",
+      "text_layer_predicted": "receipt",
+      "text_layer_correct": true,
+      "e2e_predicted": "receipt",
+      "e2e_confidence": 0.7681,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "REC-06",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "receipt",
+      "text_layer_predicted": "receipt",
+      "text_layer_correct": true,
+      "e2e_predicted": "receipt",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ID-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "identity_document",
+      "text_layer_predicted": "identity_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "identity_document",
+      "e2e_confidence": 0.9278,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ID-02",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "identity_document",
+      "text_layer_predicted": "identity_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "identity_document",
+      "e2e_confidence": 0.7392,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ID-03",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "identity_document",
+      "text_layer_predicted": "identity_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "identity_document",
+      "e2e_confidence": 0.9422,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ID-04",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "identity_document",
+      "text_layer_predicted": "identity_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "identity_document",
+      "e2e_confidence": 0.5072,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ID-05",
+      "modality": "native_pdf",
+      "quality_tier": "expired",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "identity_document",
+      "text_layer_predicted": "identity_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "identity_document",
+      "e2e_confidence": 0.7247,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ACAD-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "academic_certificate",
+      "text_layer_predicted": "academic_certificate",
+      "text_layer_correct": true,
+      "e2e_predicted": "academic_certificate",
+      "e2e_confidence": 0.6958,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ACAD-02",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "academic_certificate",
+      "text_layer_predicted": "academic_certificate",
+      "text_layer_correct": true,
+      "e2e_predicted": "academic_certificate",
+      "e2e_confidence": 0.7247,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ACAD-03",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "academic_certificate",
+      "text_layer_predicted": "academic_certificate",
+      "text_layer_correct": true,
+      "e2e_predicted": "academic_certificate",
+      "e2e_confidence": 0.6312,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ACAD-04",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "academic_certificate",
+      "text_layer_predicted": "academic_certificate",
+      "text_layer_correct": true,
+      "e2e_predicted": "academic_certificate",
+      "e2e_confidence": 0.9278,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ACAD-05",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "academic_certificate",
+      "text_layer_predicted": "academic_certificate",
+      "text_layer_correct": true,
+      "e2e_predicted": "academic_certificate",
+      "e2e_confidence": 0.7978,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "ACAD-06",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "academic_certificate",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": false,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.1111,
+      "e2e_needs_review": true,
+      "e2e_correct": false
+    },
+    {
+      "fixture_id": "BANK-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "bank_statement",
+      "text_layer_predicted": "bank_statement",
+      "text_layer_correct": true,
+      "e2e_predicted": "bank_statement",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "BANK-02",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "bank_statement",
+      "text_layer_predicted": "bank_statement",
+      "text_layer_correct": true,
+      "e2e_predicted": "bank_statement",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "BANK-03",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "bank_statement",
+      "text_layer_predicted": "bank_statement",
+      "text_layer_correct": true,
+      "e2e_predicted": "bank_statement",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "BANK-04",
+      "modality": "native_pdf",
+      "quality_tier": "inconsistent",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "bank_statement",
+      "text_layer_predicted": "bank_statement",
+      "text_layer_correct": true,
+      "e2e_predicted": "bank_statement",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "BANK-05",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "bank_statement",
+      "text_layer_predicted": "bank_statement",
+      "text_layer_correct": true,
+      "e2e_predicted": "bank_statement",
+      "e2e_confidence": 0.9567,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "BANK-06",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "bank_statement",
+      "text_layer_predicted": "bank_statement",
+      "text_layer_correct": true,
+      "e2e_predicted": "bank_statement",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "LEG-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "legal_document",
+      "text_layer_predicted": "legal_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "legal_document",
+      "e2e_confidence": 0.7536,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "LEG-02",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "legal_document",
+      "text_layer_predicted": "legal_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "legal_document",
+      "e2e_confidence": 0.99,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "LEG-03",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "legal_document",
+      "text_layer_predicted": "legal_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "legal_document",
+      "e2e_confidence": 0.7681,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "LEG-04",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "legal_document",
+      "text_layer_predicted": "legal_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "legal_document",
+      "e2e_confidence": 0.7681,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "LEG-05",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "legal_document",
+      "text_layer_predicted": "legal_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "legal_document",
+      "e2e_confidence": 0.5506,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "LEG-06",
+      "modality": "native_pdf",
+      "quality_tier": "partial",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "legal_document",
+      "text_layer_predicted": "legal_document",
+      "text_layer_correct": true,
+      "e2e_predicted": "legal_document",
+      "e2e_confidence": 0.8114,
+      "e2e_needs_review": false,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-01",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-02",
+      "modality": "png",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-03",
+      "modality": "jpeg",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-04",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-05",
+      "modality": "scanned_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "live_ocr_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-06",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    },
+    {
+      "fixture_id": "UNK-07",
+      "modality": "native_pdf",
+      "quality_tier": "clean",
+      "e2e_source": "native_pdf_e2e",
+      "expected": "unknown",
+      "text_layer_predicted": "unknown",
+      "text_layer_correct": true,
+      "e2e_predicted": "unknown",
+      "e2e_confidence": 0.0,
+      "e2e_needs_review": true,
+      "e2e_correct": true
+    }
+  ]
+}

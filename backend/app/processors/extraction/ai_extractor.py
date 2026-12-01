@@ -458,8 +458,16 @@ class AIExtractionEngine(BaseDocumentExtractor):
         if not response.data:
             return []
 
+        payload_fields = response.data
+        if (
+            "fields" not in schema.fields
+            and isinstance(response.data.get("fields"), dict)
+            and set(response.data.keys()) <= {"category", "description", "fields", "data"}
+        ):
+            payload_fields = response.data["fields"]
+
         results: List[ExtractionResult] = []
-        for field_name, raw_val in response.data.items():
+        for field_name, raw_val in payload_fields.items():
             # Reject unexpected field names not defined in canonical category schema
             spec = schema.fields.get(field_name)
             if spec is None:

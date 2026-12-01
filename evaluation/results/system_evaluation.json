@@ -1,0 +1,1211 @@
+{
+  "executed_at": "2026-11-29T05:33:32.236099+00:00",
+  "environment": {
+    "tesseract_available": true,
+    "ollama_found": true,
+    "ai_extraction_enabled": false,
+    "pymupdf_version": "PyMuPDF 1.25.1: Python bindings for the MuPDF 1.25.2 library (rebased implementation)."
+  },
+  "stage_18_3_auth_and_docs": {
+    "register_users": true,
+    "duplicate_register_status": 400,
+    "login_success_status": 200,
+    "login_wrong_password_status": 401,
+    "malformed_jwt_status": 401,
+    "expired_jwt_status": 401,
+    "inactive_user_status": 401,
+    "upload_pdf_status": 201,
+    "upload_png_status": 201,
+    "upload_jpg_status": 201,
+    "reject_txt_status": 400,
+    "reject_misleading_magic_bytes_status": 400,
+    "cross_tenant_get_status": 404,
+    "cross_tenant_file_status": 404,
+    "rename_status": 200,
+    "archive_status": 200,
+    "restore_status": 200,
+    "delete_during_running_job_status": 409,
+    "permanent_delete_status": 200,
+    "disk_file_before_delete": true,
+    "disk_file_after_delete": false,
+    "rate_limit_429_triggered": true
+  },
+  "stage_18_4_text_and_ocr": {
+    "native_pdf_count": 26,
+    "native_pdf_mean_cer": 0.0331,
+    "native_pdf_mean_wer": 0.0508,
+    "native_pdf_mean_ms": 1.74,
+    "native_pdf_median_ms": 1.6,
+    "native_pdf_p95_ms": 1.9,
+    "two_column_order_passed": "1/1",
+    "layout_table_detected_count": "1/2",
+    "ocr_live_status": "COMPLETED",
+    "ocr_fixture_count": 24,
+    "ocr_pass_count": 24,
+    "ocr_degraded_count": 0,
+    "ocr_error_count": 0,
+    "ocr_mean_cer": 0.0001,
+    "ocr_mean_wer": 0.0009,
+    "ocr_median_ms": 325.44,
+    "ocr_mean_ms": 328.35,
+    "ocr_p95_ms": 355.38,
+    "ocr_layout_table_detected_count": "0/0",
+    "ocr_by_modality": {
+      "jpeg": {
+        "count": 8,
+        "pass_count": 8,
+        "degraded_count": 0,
+        "poor_or_error_count": 0,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ms": 323.96,
+        "p95_ms": 354.63
+      },
+      "png": {
+        "count": 8,
+        "pass_count": 8,
+        "degraded_count": 0,
+        "poor_or_error_count": 0,
+        "mean_cer": 0.0004,
+        "mean_wer": 0.0027,
+        "mean_ms": 323.22,
+        "p95_ms": 355.38
+      },
+      "scanned_pdf": {
+        "count": 8,
+        "pass_count": 8,
+        "degraded_count": 0,
+        "poor_or_error_count": 0,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ms": 337.88,
+        "p95_ms": 352.11
+      }
+    },
+    "ocr_by_quality": {
+      "clean": {
+        "count": 22,
+        "pass_count": 22,
+        "degraded_count": 0,
+        "poor_or_error_count": 0,
+        "mean_cer": 0.0001,
+        "mean_wer": 0.001,
+        "mean_ms": 326.75,
+        "p95_ms": 354.63
+      },
+      "low_res": {
+        "count": 1,
+        "pass_count": 1,
+        "degraded_count": 0,
+        "poor_or_error_count": 0,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ms": 336.11,
+        "p95_ms": 336.11
+      },
+      "noisy": {
+        "count": 1,
+        "pass_count": 1,
+        "degraded_count": 0,
+        "poor_or_error_count": 0,
+        "mean_cer": 0.0,
+        "mean_wer": 0.0,
+        "mean_ms": 355.81,
+        "p95_ms": 355.81
+      }
+    },
+    "edge_safety_checks": [
+      {
+        "fixture_id": "EDGE-01",
+        "caught": true,
+        "error_type": "DocumentProcessingException",
+        "message": "Invalid or corrupted PDF document 'edge_01_empty_0byte.pdf'."
+      },
+      {
+        "fixture_id": "EDGE-02",
+        "caught": false,
+        "outcome": "unexpected_success"
+      },
+      {
+        "fixture_id": "EDGE-03",
+        "caught": true,
+        "error_type": "DocumentProcessingException",
+        "message": "Encrypted or password-protected PDF 'edge_03_encrypted.pdf' cannot be processed automatically."
+      },
+      {
+        "fixture_id": "EDGE-05",
+        "caught": true,
+        "error_type": "DocumentProcessingException",
+        "message": "Image 'edge_05_misleading_ext.png' failed safety validation or is unreadable."
+      },
+      {
+        "fixture_id": "EDGE-06",
+        "caught": true,
+        "error_type": "DocumentProcessingException",
+        "message": "PDF page count (110) exceeds maximum allowed limit (100)."
+      },
+      {
+        "fixture_id": "EDGE-07",
+        "caught": true,
+        "error_type": "DocumentProcessingException",
+        "message": "Image dimensions (7000x6500) exceed safe limit (40000000 pixels)."
+      },
+      {
+        "fixture_id": "EDGE-13",
+        "caught": false,
+        "outcome": "ocr_completed",
+        "extracted_chars": 98,
+        "cer": 0.4762,
+        "wer": 0.9048,
+        "elapsed_ms": 481.44,
+        "predicted_category": "unknown",
+        "cls_confidence": 0.0,
+        "expected_fields_matched": "0/2",
+        "quality_note": "9-deg rotated + Gaussian-blurred receipt stress case"
+      }
+    ]
+  },
+  "stage_18_5_extraction_accuracy": {
+    "total_evaluated_fields": 204,
+    "overall_precision": 0.598,
+    "overall_normalized_recall": 0.8676,
+    "overall_exact_recall": 0.8039,
+    "overall_f1": 0.708,
+    "sensitive_masking_rate": "11/11",
+    "confidence_calibration": {
+      "high_ge_0.85": {
+        "count": 185,
+        "accuracy": 0.9243
+      },
+      "med_0.70_0.84": {
+        "count": 5,
+        "accuracy": 0.6
+      },
+      "low_lt_0.70": {
+        "count": 3,
+        "accuracy": 1.0
+      }
+    },
+    "by_category": {
+      "resume": {
+        "tp_norm": 26,
+        "tp_exact": 15,
+        "fp": 52,
+        "fn": 6,
+        "precision": 0.3333,
+        "recall": 0.8125,
+        "f1": 0.4727,
+        "required_completeness": 0.9524
+      },
+      "invoice": {
+        "tp_norm": 45,
+        "tp_exact": 45,
+        "fp": 8,
+        "fn": 0,
+        "precision": 0.8491,
+        "recall": 1.0,
+        "f1": 0.9184,
+        "required_completeness": 1.0
+      },
+      "receipt": {
+        "tp_norm": 22,
+        "tp_exact": 22,
+        "fp": 11,
+        "fn": 2,
+        "precision": 0.6667,
+        "recall": 0.9167,
+        "f1": 0.7719,
+        "required_completeness": 0.8889
+      },
+      "identity_document": {
+        "tp_norm": 17,
+        "tp_exact": 17,
+        "fp": 9,
+        "fn": 4,
+        "precision": 0.6538,
+        "recall": 0.8095,
+        "f1": 0.7234,
+        "required_completeness": 0.9333
+      },
+      "academic_certificate": {
+        "tp_norm": 15,
+        "tp_exact": 13,
+        "fp": 7,
+        "fn": 14,
+        "precision": 0.6818,
+        "recall": 0.5172,
+        "f1": 0.5882,
+        "required_completeness": 1.0
+      },
+      "bank_statement": {
+        "tp_norm": 36,
+        "tp_exact": 36,
+        "fp": 9,
+        "fn": 0,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8889,
+        "required_completeness": 1.0
+      },
+      "legal_document": {
+        "tp_norm": 16,
+        "tp_exact": 16,
+        "fp": 23,
+        "fn": 1,
+        "precision": 0.4103,
+        "recall": 0.9412,
+        "f1": 0.5714,
+        "required_completeness": 1.0
+      },
+      "unknown": {
+        "tp_norm": 0,
+        "tp_exact": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "required_completeness": 1.0
+      }
+    },
+    "native_pdf_e2e_26": {
+      "total_evaluated_fields": 108,
+      "overall_precision": 0.5583,
+      "overall_normalized_recall": 0.8426,
+      "overall_exact_recall": 0.7778,
+      "overall_f1": 0.6716,
+      "sensitive_masking_rate": "5/5",
+      "validation_or_review_flagged": 3,
+      "confidence_calibration": {
+        "high_ge_0.85": {
+          "count": 96,
+          "accuracy": 0.9062
+        },
+        "med_0.70_0.84": {
+          "count": 2,
+          "accuracy": 0.5
+        },
+        "low_lt_0.70": {
+          "count": 3,
+          "accuracy": 1.0
+        }
+      },
+      "by_category": {
+        "resume": {
+          "tp_norm": 15,
+          "tp_exact": 9,
+          "fp": 32,
+          "fn": 5,
+          "precision": 0.3191,
+          "recall": 0.75,
+          "f1": 0.4478,
+          "required_completeness": 0.9167
+        },
+        "invoice": {
+          "tp_norm": 27,
+          "tp_exact": 27,
+          "fp": 7,
+          "fn": 0,
+          "precision": 0.7941,
+          "recall": 1.0,
+          "f1": 0.8852,
+          "required_completeness": 1.0
+        },
+        "receipt": {
+          "tp_norm": 10,
+          "tp_exact": 10,
+          "fp": 8,
+          "fn": 1,
+          "precision": 0.5556,
+          "recall": 0.9091,
+          "f1": 0.6897,
+          "required_completeness": 0.8889
+        },
+        "identity_document": {
+          "tp_norm": 6,
+          "tp_exact": 6,
+          "fp": 4,
+          "fn": 3,
+          "precision": 0.6,
+          "recall": 0.6667,
+          "f1": 0.6316,
+          "required_completeness": 1.0
+        },
+        "academic_certificate": {
+          "tp_norm": 8,
+          "tp_exact": 7,
+          "fp": 4,
+          "fn": 7,
+          "precision": 0.6667,
+          "recall": 0.5333,
+          "f1": 0.5926,
+          "required_completeness": 1.0
+        },
+        "bank_statement": {
+          "tp_norm": 18,
+          "tp_exact": 18,
+          "fp": 5,
+          "fn": 0,
+          "precision": 0.7826,
+          "recall": 1.0,
+          "f1": 0.878,
+          "required_completeness": 1.0
+        },
+        "legal_document": {
+          "tp_norm": 7,
+          "tp_exact": 7,
+          "fp": 12,
+          "fn": 1,
+          "precision": 0.3684,
+          "recall": 0.875,
+          "f1": 0.5185,
+          "required_completeness": 1.0
+        },
+        "unknown": {
+          "tp_norm": 0,
+          "tp_exact": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_completeness": 1.0
+        }
+      }
+    },
+    "live_ocr_e2e_24": {
+      "total_evaluated_fields": 96,
+      "overall_precision": 0.6466,
+      "overall_normalized_recall": 0.8958,
+      "overall_exact_recall": 0.8333,
+      "overall_f1": 0.7511,
+      "sensitive_masking_rate": "6/6",
+      "validation_or_review_flagged": 0,
+      "confidence_calibration": {
+        "high_ge_0.85": {
+          "count": 89,
+          "accuracy": 0.9438
+        },
+        "med_0.70_0.84": {
+          "count": 3,
+          "accuracy": 0.6667
+        },
+        "low_lt_0.70": {
+          "count": 0,
+          "accuracy": null
+        }
+      },
+      "by_category": {
+        "resume": {
+          "tp_norm": 11,
+          "tp_exact": 6,
+          "fp": 20,
+          "fn": 1,
+          "precision": 0.3548,
+          "recall": 0.9167,
+          "f1": 0.5116,
+          "required_completeness": 1.0
+        },
+        "invoice": {
+          "tp_norm": 18,
+          "tp_exact": 18,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.9474,
+          "recall": 1.0,
+          "f1": 0.973,
+          "required_completeness": 1.0
+        },
+        "receipt": {
+          "tp_norm": 12,
+          "tp_exact": 12,
+          "fp": 3,
+          "fn": 1,
+          "precision": 0.8,
+          "recall": 0.9231,
+          "f1": 0.8571,
+          "required_completeness": 0.8889
+        },
+        "identity_document": {
+          "tp_norm": 11,
+          "tp_exact": 11,
+          "fp": 5,
+          "fn": 1,
+          "precision": 0.6875,
+          "recall": 0.9167,
+          "f1": 0.7857,
+          "required_completeness": 0.8889
+        },
+        "academic_certificate": {
+          "tp_norm": 7,
+          "tp_exact": 6,
+          "fp": 3,
+          "fn": 7,
+          "precision": 0.7,
+          "recall": 0.5,
+          "f1": 0.5833,
+          "required_completeness": 1.0
+        },
+        "bank_statement": {
+          "tp_norm": 18,
+          "tp_exact": 18,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.8182,
+          "recall": 1.0,
+          "f1": 0.9,
+          "required_completeness": 1.0
+        },
+        "legal_document": {
+          "tp_norm": 9,
+          "tp_exact": 9,
+          "fp": 11,
+          "fn": 0,
+          "precision": 0.45,
+          "recall": 1.0,
+          "f1": 0.6207,
+          "required_completeness": 1.0
+        },
+        "unknown": {
+          "tp_norm": 0,
+          "tp_exact": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_completeness": 1.0
+        }
+      }
+    },
+    "text_layer_reference_24_comparison": {
+      "total_evaluated_fields": 96,
+      "overall_precision": 0.6232,
+      "overall_normalized_recall": 0.8958,
+      "overall_exact_recall": 0.8333,
+      "overall_f1": 0.735,
+      "sensitive_masking_rate": "6/6",
+      "validation_or_review_flagged": 0,
+      "confidence_calibration": {
+        "high_ge_0.85": {
+          "count": 89,
+          "accuracy": 0.9438
+        },
+        "med_0.70_0.84": {
+          "count": 3,
+          "accuracy": 0.6667
+        },
+        "low_lt_0.70": {
+          "count": 0,
+          "accuracy": null
+        }
+      },
+      "by_category": {
+        "resume": {
+          "tp_norm": 11,
+          "tp_exact": 6,
+          "fp": 20,
+          "fn": 1,
+          "precision": 0.3548,
+          "recall": 0.9167,
+          "f1": 0.5116,
+          "required_completeness": 1.0
+        },
+        "invoice": {
+          "tp_norm": 18,
+          "tp_exact": 18,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.8571,
+          "recall": 1.0,
+          "f1": 0.9231,
+          "required_completeness": 1.0
+        },
+        "receipt": {
+          "tp_norm": 12,
+          "tp_exact": 12,
+          "fp": 6,
+          "fn": 1,
+          "precision": 0.6667,
+          "recall": 0.9231,
+          "f1": 0.7742,
+          "required_completeness": 0.8889
+        },
+        "identity_document": {
+          "tp_norm": 11,
+          "tp_exact": 11,
+          "fp": 5,
+          "fn": 1,
+          "precision": 0.6875,
+          "recall": 0.9167,
+          "f1": 0.7857,
+          "required_completeness": 0.8889
+        },
+        "academic_certificate": {
+          "tp_norm": 7,
+          "tp_exact": 6,
+          "fp": 3,
+          "fn": 7,
+          "precision": 0.7,
+          "recall": 0.5,
+          "f1": 0.5833,
+          "required_completeness": 1.0
+        },
+        "bank_statement": {
+          "tp_norm": 18,
+          "tp_exact": 18,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.8182,
+          "recall": 1.0,
+          "f1": 0.9,
+          "required_completeness": 1.0
+        },
+        "legal_document": {
+          "tp_norm": 9,
+          "tp_exact": 9,
+          "fp": 11,
+          "fn": 0,
+          "precision": 0.45,
+          "recall": 1.0,
+          "f1": 0.6207,
+          "required_completeness": 1.0
+        },
+        "unknown": {
+          "tp_norm": 0,
+          "tp_exact": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "required_completeness": 1.0
+        }
+      }
+    },
+    "edge_08_prompt_injection_leaked": false,
+    "edge_11_conflicting_math_flagged": true
+  },
+  "stage_18_6_ai_hybrid": {
+    "live_ollama_status": "COMPLETED",
+    "mocked_benchmark_runs": 24,
+    "live_benchmark_runs": 150,
+    "outbound_pii_redacted_all": true,
+    "hybrid_fallback_on_provider_failure": true,
+    "ungrounded_hallucination_prevented": true,
+    "live_ollama": {
+      "live_ollama_status": "COMPLETED",
+      "model_metadata": {
+        "model": "qwen2.5:3b",
+        "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "size_bytes": 1929912432,
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "3.1B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 2048,
+          "runner": "ggml"
+        }
+      },
+      "generation_settings": {
+        "temperature": 0.0,
+        "response_format": "json_object",
+        "ai_max_input_chars": 9000,
+        "timeout_seconds": 60.0
+      },
+      "runtime_ps": {
+        "models": [
+          {
+            "name": "qwen2.5:3b",
+            "model": "qwen2.5:3b",
+            "size": 2163568803,
+            "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "qwen2",
+              "families": [
+                "qwen2"
+              ],
+              "parameter_size": "3.1B",
+              "quantization_level": "Q4_K_M"
+            },
+            "expires_at": "2026-11-29T11:12:56.9966712+05:30",
+            "size_vram": 2163568803,
+            "context_length": 4096,
+            "runner": "llamacpp"
+          }
+        ]
+      },
+      "gpu_telemetry": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 2185 MiB, 5772 MiB, 0 %",
+      "fixture_count": 50,
+      "modes": {
+        "rule_based": {
+          "strict_gt_precision": 0.598,
+          "verified_grounded_precision": 0.9911,
+          "normalized_recall": 0.8676,
+          "exact_recall": 0.8039,
+          "strict_f1": 0.708,
+          "tp_norm": 177,
+          "tp_exact": 164,
+          "fp_strict_gt": 119,
+          "fn": 27,
+          "total_emitted_fields": 336,
+          "grounded_extra_fields": 141,
+          "ungrounded_or_invalid_fields": 3,
+          "evidence_rejection_or_flag_rate": 0.0089,
+          "field_review_rate": 0.0089,
+          "doc_review_rate": 0.06,
+          "required_completeness": 0.969,
+          "required_correctness": 0.814,
+          "nested_records": "4/4",
+          "ai_invoked_count": 0,
+          "ai_succeeded_count": 0,
+          "fallback_count": 0,
+          "mode_mismatch_count": 0,
+          "context_truncation_count": 0,
+          "json_parse_failures": 0,
+          "timeout_failures": 0,
+          "prompt_tokens_total": 0,
+          "completion_tokens_total": 0,
+          "pipeline_latency_ms": {
+            "mean": 0.83,
+            "median": 0.6,
+            "p95": 2.21
+          },
+          "model_inference_ms": {
+            "calls": 0,
+            "mean": 0.0,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          "by_category": {
+            "resume": {
+              "strict_precision": 0.3333,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.8125,
+              "exact_recall": 0.4688,
+              "strict_f1": 0.4727,
+              "req_completeness": 0.9524,
+              "req_correctness": 0.8095,
+              "emitted": 86,
+              "grounded_extra_fields": 56,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "invoice": {
+              "strict_precision": 0.8491,
+              "grounded_precision": 0.9831,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.9184,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 59,
+              "grounded_extra_fields": 13,
+              "ungrounded_or_invalid": 1,
+              "review_fields": 1
+            },
+            "receipt": {
+              "strict_precision": 0.6667,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.9167,
+              "exact_recall": 0.9167,
+              "strict_f1": 0.7719,
+              "req_completeness": 0.8889,
+              "req_correctness": 0.8889,
+              "emitted": 39,
+              "grounded_extra_fields": 17,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "identity_document": {
+              "strict_precision": 0.6538,
+              "grounded_precision": 0.9655,
+              "normalized_recall": 0.8095,
+              "exact_recall": 0.8095,
+              "strict_f1": 0.7234,
+              "req_completeness": 0.9333,
+              "req_correctness": 0.7333,
+              "emitted": 29,
+              "grounded_extra_fields": 9,
+              "ungrounded_or_invalid": 1,
+              "review_fields": 1
+            },
+            "academic_certificate": {
+              "strict_precision": 0.6818,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.5172,
+              "exact_recall": 0.4483,
+              "strict_f1": 0.5882,
+              "req_completeness": 1.0,
+              "req_correctness": 0.6111,
+              "emitted": 32,
+              "grounded_extra_fields": 8,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "bank_statement": {
+              "strict_precision": 0.8,
+              "grounded_precision": 0.9804,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.8889,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 51,
+              "grounded_extra_fields": 15,
+              "ungrounded_or_invalid": 1,
+              "review_fields": 1
+            },
+            "legal_document": {
+              "strict_precision": 0.4103,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.9412,
+              "exact_recall": 0.9412,
+              "strict_f1": 0.5714,
+              "req_completeness": 1.0,
+              "req_correctness": 0.6111,
+              "emitted": 40,
+              "grounded_extra_fields": 23,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "unknown": {
+              "strict_precision": 1.0,
+              "grounded_precision": 1.0,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 1.0,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 0,
+              "grounded_extra_fields": 0,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            }
+          }
+        },
+        "ai": {
+          "strict_gt_precision": 0.5751,
+          "verified_grounded_precision": 0.877,
+          "normalized_recall": 0.9755,
+          "exact_recall": 0.9755,
+          "strict_f1": 0.7236,
+          "tp_norm": 199,
+          "tp_exact": 199,
+          "fp_strict_gt": 147,
+          "fn": 5,
+          "total_emitted_fields": 382,
+          "grounded_extra_fields": 141,
+          "ungrounded_or_invalid_fields": 47,
+          "evidence_rejection_or_flag_rate": 0.123,
+          "field_review_rate": 0.1335,
+          "doc_review_rate": 0.62,
+          "required_completeness": 1.0,
+          "required_correctness": 0.938,
+          "nested_records": "4/4",
+          "ai_invoked_count": 50,
+          "ai_succeeded_count": 50,
+          "fallback_count": 0,
+          "mode_mismatch_count": 0,
+          "context_truncation_count": 0,
+          "json_parse_failures": 0,
+          "timeout_failures": 0,
+          "prompt_tokens_total": 29387,
+          "completion_tokens_total": 6873,
+          "pipeline_latency_ms": {
+            "mean": 3738.05,
+            "median": 3701.77,
+            "p95": 5159.25
+          },
+          "model_inference_ms": {
+            "calls": 50,
+            "mean": 3736.59,
+            "median": 3700.25,
+            "p95": 5157.06
+          },
+          "by_category": {
+            "resume": {
+              "strict_precision": 0.4051,
+              "grounded_precision": 0.913,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.5766,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 92,
+              "grounded_extra_fields": 51,
+              "ungrounded_or_invalid": 8,
+              "review_fields": 8
+            },
+            "invoice": {
+              "strict_precision": 0.75,
+              "grounded_precision": 0.8636,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.8571,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 66,
+              "grounded_extra_fields": 12,
+              "ungrounded_or_invalid": 9,
+              "review_fields": 9
+            },
+            "receipt": {
+              "strict_precision": 0.5333,
+              "grounded_precision": 0.7647,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.6957,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 51,
+              "grounded_extra_fields": 15,
+              "ungrounded_or_invalid": 12,
+              "review_fields": 12
+            },
+            "identity_document": {
+              "strict_precision": 0.6667,
+              "grounded_precision": 0.871,
+              "normalized_recall": 0.9524,
+              "exact_recall": 0.9524,
+              "strict_f1": 0.7843,
+              "req_completeness": 1.0,
+              "req_correctness": 0.9333,
+              "emitted": 31,
+              "grounded_extra_fields": 9,
+              "ungrounded_or_invalid": 4,
+              "review_fields": 7
+            },
+            "academic_certificate": {
+              "strict_precision": 0.6842,
+              "grounded_precision": 0.9268,
+              "normalized_recall": 0.8966,
+              "exact_recall": 0.8966,
+              "strict_f1": 0.7761,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 41,
+              "grounded_extra_fields": 10,
+              "ungrounded_or_invalid": 3,
+              "review_fields": 3
+            },
+            "bank_statement": {
+              "strict_precision": 0.8,
+              "grounded_precision": 0.7843,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.8889,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 51,
+              "grounded_extra_fields": 11,
+              "ungrounded_or_invalid": 11,
+              "review_fields": 11
+            },
+            "legal_document": {
+              "strict_precision": 0.3265,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.9412,
+              "exact_recall": 0.9412,
+              "strict_f1": 0.4848,
+              "req_completeness": 1.0,
+              "req_correctness": 0.6111,
+              "emitted": 50,
+              "grounded_extra_fields": 33,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 1
+            },
+            "unknown": {
+              "strict_precision": 1.0,
+              "grounded_precision": 1.0,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 1.0,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 0,
+              "grounded_extra_fields": 0,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            }
+          }
+        },
+        "hybrid": {
+          "strict_gt_precision": 0.6026,
+          "verified_grounded_precision": 0.9766,
+          "normalized_recall": 0.8922,
+          "exact_recall": 0.8284,
+          "strict_f1": 0.7194,
+          "tp_norm": 182,
+          "tp_exact": 169,
+          "fp_strict_gt": 120,
+          "fn": 22,
+          "total_emitted_fields": 342,
+          "grounded_extra_fields": 139,
+          "ungrounded_or_invalid_fields": 8,
+          "evidence_rejection_or_flag_rate": 0.0234,
+          "field_review_rate": 0.0234,
+          "doc_review_rate": 0.08,
+          "required_completeness": 1.0,
+          "required_correctness": 0.845,
+          "nested_records": "4/4",
+          "ai_invoked_count": 14,
+          "ai_succeeded_count": 14,
+          "fallback_count": 0,
+          "mode_mismatch_count": 0,
+          "context_truncation_count": 0,
+          "json_parse_failures": 0,
+          "timeout_failures": 0,
+          "prompt_tokens_total": 6624,
+          "completion_tokens_total": 1059,
+          "pipeline_latency_ms": {
+            "mean": 883.44,
+            "median": 1.48,
+            "p95": 3588.77
+          },
+          "model_inference_ms": {
+            "calls": 14,
+            "mean": 3148.9,
+            "median": 2839.23,
+            "p95": 3899.24
+          },
+          "by_category": {
+            "resume": {
+              "strict_precision": 0.35,
+              "grounded_precision": 0.9659,
+              "normalized_recall": 0.875,
+              "exact_recall": 0.5312,
+              "strict_f1": 0.5,
+              "req_completeness": 1.0,
+              "req_correctness": 0.8571,
+              "emitted": 88,
+              "grounded_extra_fields": 54,
+              "ungrounded_or_invalid": 3,
+              "review_fields": 3
+            },
+            "invoice": {
+              "strict_precision": 0.8491,
+              "grounded_precision": 0.9831,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.9184,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 59,
+              "grounded_extra_fields": 13,
+              "ungrounded_or_invalid": 1,
+              "review_fields": 1
+            },
+            "receipt": {
+              "strict_precision": 0.6667,
+              "grounded_precision": 1.0,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.8,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 42,
+              "grounded_extra_fields": 18,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "identity_document": {
+              "strict_precision": 0.6667,
+              "grounded_precision": 0.9333,
+              "normalized_recall": 0.8571,
+              "exact_recall": 0.8571,
+              "strict_f1": 0.75,
+              "req_completeness": 1.0,
+              "req_correctness": 0.8,
+              "emitted": 30,
+              "grounded_extra_fields": 9,
+              "ungrounded_or_invalid": 2,
+              "review_fields": 2
+            },
+            "academic_certificate": {
+              "strict_precision": 0.6818,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.5172,
+              "exact_recall": 0.4483,
+              "strict_f1": 0.5882,
+              "req_completeness": 1.0,
+              "req_correctness": 0.6111,
+              "emitted": 32,
+              "grounded_extra_fields": 8,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "bank_statement": {
+              "strict_precision": 0.8,
+              "grounded_precision": 0.9608,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 0.8889,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 51,
+              "grounded_extra_fields": 14,
+              "ungrounded_or_invalid": 2,
+              "review_fields": 2
+            },
+            "legal_document": {
+              "strict_precision": 0.4103,
+              "grounded_precision": 1.0,
+              "normalized_recall": 0.9412,
+              "exact_recall": 0.9412,
+              "strict_f1": 0.5714,
+              "req_completeness": 1.0,
+              "req_correctness": 0.6111,
+              "emitted": 40,
+              "grounded_extra_fields": 23,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            },
+            "unknown": {
+              "strict_precision": 1.0,
+              "grounded_precision": 1.0,
+              "normalized_recall": 1.0,
+              "exact_recall": 1.0,
+              "strict_f1": 1.0,
+              "req_completeness": 1.0,
+              "req_correctness": 1.0,
+              "emitted": 0,
+              "grounded_extra_fields": 0,
+              "ungrounded_or_invalid": 0,
+              "review_fields": 0
+            }
+          }
+        }
+      },
+      "safety_and_reliability": {
+        "edge_08_prompt_injection_leaked_ai": false,
+        "edge_08_prompt_injection_leaked_hybrid": false,
+        "edge_11_conflicting_math_flagged_hybrid": true,
+        "edge_12_missing_financials_validated": [],
+        "edge_10_sensitive_masked_hybrid": true,
+        "long_doc_15k_truncated_warning": true,
+        "long_doc_head_tail_recovered": true,
+        "unavailable_ollama_fallback_mode": "hybrid_fallback_rule_based",
+        "malformed_json_fallback_mode": "hybrid_fallback_rule_based",
+        "live_worker_pipeline": {
+          "job_submit_status": 202,
+          "job_status": "succeeded",
+          "requested_mode": "hybrid",
+          "executed_mode": "hybrid",
+          "reprocess_status": 202,
+          "human_edit_preserved_after_live_ai": true
+        }
+      }
+    }
+  },
+  "stage_18_7_worker_durability": {
+    "submitted_job_status_code": 202,
+    "worker_jobs_processed": 1,
+    "completed_job_status": "succeeded",
+    "queued_job_cancel_status": 200,
+    "queued_job_cancelled_state": "cancelled",
+    "stale_jobs_recovered": true,
+    "stale_recovered_status": "retry_scheduled",
+    "stale_heartbeat_fenced": true,
+    "ocr_background_pipeline": {
+      "scanned_pdf_inv06": {
+        "job_submit_status": 202,
+        "job_final_status": "succeeded",
+        "document_final_status": "completed",
+        "extraction_method": "pymupdf+tesseract",
+        "raw_text_chars": 198,
+        "stage_statuses": {
+          "document_validation": "completed",
+          "text_extraction": "completed",
+          "layout_analysis": "completed",
+          "classification": "completed",
+          "structured_extraction": "completed",
+          "workflow_routing": "completed"
+        },
+        "classification": "invoice",
+        "extracted_field_count": 7,
+        "workflow_status": "processing",
+        "workflow_queue": "Invoice Processing"
+      },
+      "png_rec03": {
+        "job_submit_status": 202,
+        "job_final_status": "succeeded",
+        "document_final_status": "completed",
+        "extraction_method": "tesseract",
+        "raw_text_chars": 192,
+        "stage_statuses": {
+          "document_validation": "completed",
+          "text_extraction": "completed",
+          "layout_analysis": "completed",
+          "classification": "completed",
+          "structured_extraction": "completed",
+          "workflow_routing": "completed"
+        },
+        "classification": "receipt",
+        "extracted_field_count": 6,
+        "workflow_status": "awaiting_review",
+        "workflow_queue": "Manual Review"
+      },
+      "worker_jobs_processed": 2
+    }
+  },
+  "stage_18_8_review_and_workflow": {
+    "edit_status": 200,
+    "approve_status": 200,
+    "classification_override_status": 200,
+    "workflow_update_status": 200,
+    "reprocess_status": 202,
+    "unchanged_reprocess_preserves_approved": true,
+    "human_edited_value_preserved": true,
+    "human_edited_flag_preserved": true,
+    "manual_classification_preserved": true,
+    "workflow_review_required_flagged": true,
+    "workflow_after_reprocess": "awaiting_review"
+  },
+  "stage_18_9_exports_analytics_search": {
+    "export_json_status": 200,
+    "export_csv_status": 200,
+    "export_xlsx_status": 200,
+    "formula_escaped_in_csv": true,
+    "xlsx_sheet_names": [
+      "Documents",
+      "Invoice Details",
+      "Line Items",
+      "Field Validation",
+      "Export Metadata"
+    ],
+    "xlsx_32767_truncated": true,
+    "xlsx_truncation_warning_recorded": true,
+    "xlsx_warning_header_on_truncation": "3",
+    "report_csv_status": 200,
+    "report_pdf_valid": true,
+    "analytics_total_documents": 6,
+    "analytics_sql_count": 6,
+    "analytics_sql_reconciled": true,
+    "search_scaling_ms": {
+      "n_50": {
+        "mean_ms": 53.09,
+        "p95_ms": 227.42,
+        "total_hits": 25
+      },
+      "n_150": {
+        "mean_ms": 92.84,
+        "p95_ms": 422.44,
+        "total_hits": 50
+      },
+      "n_500": {
+        "mean_ms": 307.16,
+        "p95_ms": 1482.69,
+        "total_hits": 50
+      }
+    }
+  }
+}

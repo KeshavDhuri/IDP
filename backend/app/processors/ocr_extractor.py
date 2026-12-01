@@ -7,7 +7,7 @@ import shutil
 import logging
 from pathlib import Path
 from typing import List, Union, Tuple
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 import pytesseract
 
 from app.core.config import get_settings
@@ -20,6 +20,20 @@ settings = get_settings()
 Image.MAX_IMAGE_PIXELS = settings.MAX_IMAGE_PIXELS
 
 
+def _prepare_image_for_ocr(image: Image.Image) -> Tuple[Image.Image, bool]:
+    """
+    Applies safe EXIF orientation normalization so rotated phone captures read upright.
+    Returns `(prepared_image, created_copy)` so temporary copies are closed by caller.
+    """
+    try:
+        transposed = ImageOps.exif_transpose(image)
+        if transposed is not None and transposed is not image:
+            return transposed, True
+    except Exception:
+        pass
+    return image, False
+
+
 class OCRExtractor:
     """
     Handles optical character recognition using Tesseract OCR.
@@ -30,15 +44,17 @@ class OCRExtractor:
 
     def _configure_tesseract(self) -> None:
         """
-        Configures the Tesseract binary path if provided in settings or common locations.
+        Configures the Tesseract binary path if provided in settings, on system PATH,
+        or in standard Windows install locations when running on Windows.
         """
-        if settings.TESSERACT_CMD and os.path.exists(settings.TESSERACT_CMD):
-            pytesseract.pytesseract.tesseract_cmd = settings.TESSERACT_CMD
-            logger.info("Configured Tesseract binary from settings: %s", settings.TESSERACT_CMD)
+        cfg = get_settings()
+        if cfg.TESSERACT_CMD and os.path.exists(cfg.TESSERACT_CMD):
+            pytesseract.pytesseract.tesseract_cmd = cfg.TESSERACT_CMD
+            logger.info("Configured Tesseract binary from settings: %s", cfg.TESSERACT_CMD)
         elif shutil.which("tesseract"):
             logger.info("Found Tesseract binary on system PATH")
-        else:
-            # Check common Windows paths as a convenience
+        elif os.name == "nt":
+            # Check standard Windows install paths only when running on Windows and not on PATH
             common_paths = [
                 r"C:\Program Files\Tesseract-OCR\tesseract.exe",
                 r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
@@ -54,8 +70,11 @@ class OCRExtractor:
         """
         Verifies if the Tesseract binary is accessible and executable.
         """
-        if not settings.OCR_ENABLED:
+        cfg = get_settings()
+        if not cfg.OCR_ENABLED:
             return False
+        if cfg.TESSERACT_CMD and os.path.exists(cfg.TESSERACT_CMD):
+            pytesseract.pytesseract.tesseract_cmd = cfg.TESSERACT_CMD
         try:
             version = pytesseract.get_tesseract_version()
             return bool(version)
@@ -65,7 +84,8 @@ class OCRExtractor:
     def extract_text_from_image(self, image_or_path: Union[Path, Image.Image]) -> str:
         """
         Extracts raw text from a single Pillow Image or image file path,
-        enforcing pixel-count decompression bomb limits.
+        enforcing pixel-count decompression bomb limits, EXIF orientation,
+        and bounded execution timeout.
         """
         cfg = get_settings()
         if not self.is_available():
@@ -91,18 +111,64 @@ class OCRExtractor:
         else:
             image = image_or_path
 
+        prepared_image, prepared_copy = _prepare_image_for_ocr(image)
+        timeout_sec = float(getattr(cfg, "OCR_TIMEOUT_SECONDS", 30.0))
+
         try:
-            pixels = int(image.width) * int(image.height)
+            pixels = int(prepared_image.width) * int(prepared_image.height)
             if pixels > int(cfg.MAX_IMAGE_PIXELS):
                 raise DocumentProcessingException(
-                    message=f"Image dimensions ({image.width}x{image.height}) exceed safe limit ({cfg.MAX_IMAGE_PIXELS} pixels).",
+                    message=f"Image dimensions ({prepared_image.width}x{prepared_image.height}) exceed safe limit ({cfg.MAX_IMAGE_PIXELS} pixels).",
                     stage="ocr_image_validation",
                     details={"pixels": pixels, "max_pixels": cfg.MAX_IMAGE_PIXELS},
                 )
-            text = pytesseract.image_to_string(image, lang=cfg.OCR_LANGUAGE)
-            return text.strip()
+            text = pytesseract.image_to_string(
+                prepared_image,
+                lang=cfg.OCR_LANGUAGE,
+                timeout=timeout_sec,
+            )
+            cleaned = (text or "").strip()
+            # Bounded fallback ONLY when default segmentation returns empty on skewed/low-contrast scans
+            if not cleaned:
+                gray_img = None
+                try:
+                    gray_img = ImageOps.autocontrast(ImageOps.grayscale(prepared_image))
+                    fallback_text = pytesseract.image_to_string(
+                        gray_img,
+                        lang=cfg.OCR_LANGUAGE,
+                        config="--psm 6",
+                        timeout=timeout_sec,
+                    )
+                    cleaned = (fallback_text or "").strip()
+                finally:
+                    if gray_img is not None:
+                        try:
+                            gray_img.close()
+                        except Exception:
+                            pass
+            return cleaned
         except DocumentProcessingException:
             raise
+        except RuntimeError as exc:
+            if "timeout" in str(exc).lower():
+                raise DocumentProcessingException(
+                    message=f"OCR execution timed out after {timeout_sec:.1f}s.",
+                    stage="ocr_timeout",
+                    details={"timeout_seconds": timeout_sec},
+                ) from exc
+            logger.error("OCR runtime error: %s", exc, exc_info=True)
+            raise DocumentProcessingException(
+                message=f"OCR execution failed: {exc}",
+                stage="ocr_execution",
+                details={"reason": type(exc).__name__},
+            ) from exc
+        except pytesseract.TesseractError as exc:
+            logger.error("Tesseract error: %s", exc, exc_info=True)
+            raise DocumentProcessingException(
+                message=f"Tesseract OCR engine error: {exc}",
+                stage="ocr_execution",
+                details={"reason": "TesseractError"},
+            ) from exc
         except (Image.DecompressionBombError, OSError) as exc:
             raise DocumentProcessingException(
                 message="Image pixel volume or format rejected by OCR decoder.",
@@ -113,8 +179,16 @@ class OCRExtractor:
             logger.error("OCR execution error: %s", exc, exc_info=True)
             raise exc
         finally:
+            if prepared_copy:
+                try:
+                    prepared_image.close()
+                except Exception:
+                    pass
             if opened_locally:
-                image.close()
+                try:
+                    image.close()
+                except Exception:
+                    pass
 
     def extract_text_from_images(self, images: List[Image.Image]) -> Tuple[str, int]:
         """

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import fitz  # PyMuPDF
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 import pytesseract
 
 from app.core.config import get_settings
@@ -840,9 +840,10 @@ class LayoutExtractor:
                 "native_char_count": native_chars,
             }
 
-            if native_chars < settings.MIN_NATIVE_TEXT_LENGTH and ocr_fallback:
+            if native_chars < int(cfg.MIN_NATIVE_TEXT_LENGTH) and ocr_fallback:
                 metadata["ocr_fallback_checked"] = True
                 if ocr_extractor.is_available():
+                    rendered_images: List[Image.Image] = []
                     try:
                         rendered_images = pdf_extractor.render_pdf_pages_to_images(path)
                         ocr_pages: List[LayoutPage] = []
@@ -870,6 +871,12 @@ class LayoutExtractor:
                     except Exception as ocr_exc:
                         logger.warning("Scanned PDF OCR layout fallback failed gracefully: %s", ocr_exc)
                         metadata.setdefault("warnings", []).append(f"OCR fallback failed: {ocr_exc}")
+                    finally:
+                        for img in rendered_images:
+                            try:
+                                img.close()
+                            except Exception:
+                                pass
                 else:
                     metadata["ocr_available"] = False
                     if native_chars == 0:
@@ -1070,8 +1077,19 @@ class LayoutExtractor:
                 error_code="UNSUPPORTED_IMAGE_FORMAT",
             )
 
+        prepared_image = image
+        prepared_copy = False
         try:
-            width, height = float(image.width), float(image.height)
+            transposed = ImageOps.exif_transpose(image)
+            if transposed is not None and transposed is not image:
+                prepared_image = transposed
+                prepared_copy = True
+        except Exception:
+            prepared_image = image
+
+        try:
+            cfg = get_settings()
+            width, height = float(prepared_image.width), float(prepared_image.height)
             if not ocr_extractor.is_available():
                 msg = "Tesseract OCR is not installed or unavailable."
                 if not allow_graceful_ocr_failure:
@@ -1087,9 +1105,10 @@ class LayoutExtractor:
 
             try:
                 ocr_data = pytesseract.image_to_data(
-                    image,
-                    lang=settings.OCR_LANGUAGE,
+                    prepared_image,
+                    lang=cfg.OCR_LANGUAGE,
                     output_type=pytesseract.Output.DICT,
+                    timeout=float(getattr(cfg, "OCR_TIMEOUT_SECONDS", 30.0)),
                 )
             except Exception as exc:
                 msg = f"Tesseract OCR layout extraction failed: {exc}"
@@ -1117,6 +1136,11 @@ class LayoutExtractor:
                 metadata={"source_file": image_name, "ocr_available": True},
             )
         finally:
+            if prepared_copy:
+                try:
+                    prepared_image.close()
+                except Exception:
+                    pass
             if opened_locally:
                 image.close()
 

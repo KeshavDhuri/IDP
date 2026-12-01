@@ -24,6 +24,7 @@ import { HorizontalBarChart, TrendBarChart } from '../components/analytics/Analy
 import { getCategoryMeta } from '../components/classification/DocumentTypeBadge';
 import { WORKFLOW_STATUS_META } from '../components/workflows/WorkflowBadge';
 import { useToast } from '../context/ToastContext';
+import { extractApiErrorMessage, extractApiErrorMessageAsync } from '../utils/errorMessage';
 
 const RANGE_OPTIONS = [
   { value: 'today', label: 'Today' },
@@ -102,10 +103,7 @@ export function AnalyticsPage() {
       setTrends(trData.trends || []);
       setExportHistory(histData.history || []);
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        'Failed to load analytics data.';
+      const msg = extractApiErrorMessage(err, 'Failed to load analytics data.');
       setErrorMessage(msg);
       toast.error(msg);
     } finally {
@@ -144,10 +142,10 @@ export function AnalyticsPage() {
       window.URL.revokeObjectURL(url);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        `Failed to export ${format.toUpperCase()} report.`;
+      const msg = await extractApiErrorMessageAsync(
+        err,
+        `Failed to export ${format.toUpperCase()} report.`
+      );
       toast.error(msg);
     } finally {
       setExportingFormat(null);

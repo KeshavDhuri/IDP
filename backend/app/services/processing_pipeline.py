@@ -260,6 +260,8 @@ class UnifiedProcessingPipeline:
                         "no readable text",
                         "unsupported",
                         "invalid",
+                        "exceed",
+                        "safety validation",
                     )
                 ):
                     return code, msg[:900], False

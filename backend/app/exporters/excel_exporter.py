@@ -77,8 +77,18 @@ def _safe_excel_value(val: Any) -> Any:
     return sanitize_spreadsheet_cell(val, preserve_numbers=False, max_len=EXCEL_MAX_CELL_CHARS)
 
 
-def _write_cell(ws: Any, row_idx: int, col_idx: int, raw_value: Any) -> int:
+def _write_cell(
+    ws: Any,
+    row_idx: int,
+    col_idx: int,
+    raw_value: Any,
+    truncated_counter: Optional[List[int]] = None,
+) -> int:
     safe_val = _safe_excel_value(raw_value)
+    if truncated_counter is not None and isinstance(safe_val, str) and len(safe_val) >= EXCEL_MAX_CELL_CHARS:
+        orig_str = ", ".join(str(x) for x in raw_value) if isinstance(raw_value, list) else str(raw_value or "")
+        if len(orig_str.strip()) > EXCEL_MAX_CELL_CHARS:
+            truncated_counter[0] += 1
     cell = ws.cell(row=row_idx, column=col_idx)
     if isinstance(safe_val, str):
         # Store strings explicitly as text (`data_type='s'`) so formulas never evaluate
@@ -91,7 +101,12 @@ def _write_cell(ws: Any, row_idx: int, col_idx: int, raw_value: Any) -> int:
     return len(str(safe_val)) if safe_val is not None else 0
 
 
-def _append_styled_table(ws: Any, headers: List[str], rows: List[List[Any]]) -> None:
+def _append_styled_table(
+    ws: Any,
+    headers: List[str],
+    rows: List[List[Any]],
+    truncated_counter: Optional[List[int]] = None,
+) -> None:
     col_widths = [len(h) for h in headers]
     for c_idx, h in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=c_idx)
@@ -103,7 +118,7 @@ def _append_styled_table(ws: Any, headers: List[str], rows: List[List[Any]]) -> 
 
     for r_offset, row_vals in enumerate(rows, start=2):
         for c_idx, val in enumerate(row_vals, start=1):
-            w = _write_cell(ws, r_offset, c_idx, val)
+            w = _write_cell(ws, r_offset, c_idx, val, truncated_counter=truncated_counter)
             if w > col_widths[c_idx - 1]:
                 col_widths[c_idx - 1] = w
 
@@ -135,6 +150,7 @@ class ExcelDataExporter(BaseDataExporter):
 
     def build_workbook(self, package: ExportPackage) -> Workbook:
         wb = Workbook()
+        truncated_cells = [0]
 
         # ------------------------------------------------------------------
         # 1. Parent Worksheet: Documents
@@ -186,7 +202,7 @@ class ExcelDataExporter(BaseDataExporter):
                 row.extend([doc.workflow_status, doc.assigned_queue])
             doc_rows.append(row)
 
-        _append_styled_table(ws_docs, doc_headers, doc_rows)
+        _append_styled_table(ws_docs, doc_headers, doc_rows, truncated_counter=truncated_cells)
 
         # ------------------------------------------------------------------
         # 2. Category-Specific Detail Sheet(s) (Wide Schema per Category)
@@ -223,7 +239,7 @@ class ExcelDataExporter(BaseDataExporter):
             for d in cat_docs:
                 fmap = {f.field_name: f.value for f in d.fields if f.field_type == "scalar"}
                 cat_rows.append([d.document_id, d.effective_name, *(fmap.get(col) for col in all_scalar_cols)])
-            _append_styled_table(ws_cat, cat_headers, cat_rows)
+            _append_styled_table(ws_cat, cat_headers, cat_rows, truncated_counter=truncated_cells)
 
         # ------------------------------------------------------------------
         # 3. Nested Table Sheets & List Records (Linked via document_id & record_index)
@@ -278,7 +294,7 @@ class ExcelDataExporter(BaseDataExporter):
                 ]
                 for doc_id, doc_name, idx, row_dict in items
             ]
-            _append_styled_table(ws_tbl, tbl_headers, tbl_rows)
+            _append_styled_table(ws_tbl, tbl_headers, tbl_rows, truncated_counter=truncated_cells)
 
         if list_rows:
             ws_lists = wb.create_sheet(title=_unique_sheet_title(wb, "List Records"))
@@ -286,6 +302,7 @@ class ExcelDataExporter(BaseDataExporter):
                 ws_lists,
                 ["document_id", "document_name", "field_name", "record_index", "value"],
                 list_rows,
+                truncated_counter=truncated_cells,
             )
 
         # ------------------------------------------------------------------
@@ -332,7 +349,15 @@ class ExcelDataExporter(BaseDataExporter):
                     vrow.extend([f.source_page, f.source_snippet, f.validation_message])
                 val_rows.append(vrow)
 
-        _append_styled_table(ws_val, val_headers, val_rows)
+        _append_styled_table(ws_val, val_headers, val_rows, truncated_counter=truncated_cells)
+
+        if truncated_cells[0] > 0:
+            trunc_notice = (
+                f"Excel cell limit ({EXCEL_MAX_CELL_CHARS:,} characters) truncated {truncated_cells[0]} "
+                f"field value(s); export as JSON or CSV for full lossless text."
+            )
+            if trunc_notice not in package.warnings:
+                package.warnings.append(trunc_notice)
 
         # ------------------------------------------------------------------
         # 5. Export Metadata, Warnings & Omitted Documents Sheet

@@ -17,6 +17,7 @@ import { Button } from '../ui/Button';
 import { WorkflowStatusBadge, WorkflowQueueBadge, WORKFLOW_QUEUES } from './WorkflowBadge';
 import { workflowsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessage } from '../../utils/errorMessage';
 
 export function WorkflowPanel({
   document,
@@ -47,11 +48,7 @@ export function WorkflowPanel({
       setRejectionReason('');
       if (onWorkflowUpdated) onWorkflowUpdated(updated);
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
-        'Workflow update failed.';
+      const msg = extractApiErrorMessage(err, 'Workflow update failed.');
       toast.error(msg);
     } finally {
       setIsUpdating(false);

@@ -105,6 +105,7 @@ class Settings(BaseSettings):
     TESSERACT_CMD: str = ""
     OCR_ENABLED: bool = True
     OCR_LANGUAGE: str = "eng"
+    OCR_TIMEOUT_SECONDS: float = Field(default=30.0, ge=1.0, le=300.0)
     MIN_NATIVE_TEXT_LENGTH: int = 50
     DEFAULT_CONFIDENCE_THRESHOLD: float = 0.70
 
@@ -119,6 +120,7 @@ class Settings(BaseSettings):
     AI_TIMEOUT_SECONDS: float = Field(default=30.0, ge=1.0, le=300.0)
     AI_MAX_RETRIES: int = Field(default=0, ge=0, le=5)
     AI_MAX_RESPONSE_BYTES: int = Field(default=1_048_576, ge=4096, le=20_971_520)
+    AI_MAX_INPUT_CHARS: int = Field(default=9000, ge=500, le=100_000)
     AI_ALLOW_EXTERNAL_PROVIDERS: bool = False
     AI_REDACT_PII_FOR_EXTERNAL: bool = True
     AI_TRUSTED_LOCAL_HOSTS: Union[List[str], str] = ""

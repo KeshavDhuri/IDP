@@ -161,6 +161,13 @@ class HybridExtractionOrchestrator:
             elif tbl_res is None and self._layout_has_tables(layout_doc):
                 reasons.append(f"layout_table_missed:{expected_table}")
 
+        if category == "academic_certificate":
+            if "graduation_year" not in by_name:
+                reasons.append("missing_academic_year:graduation_year")
+            if "cgpa" not in by_name and "percentage" not in by_name:
+                if any(tok in raw_text.lower() for tok in ("cgpa", "gpa", "%", "percent", "marks", "score", "aggregate")):
+                    reasons.append("missing_academic_score")
+
         if len(det_results) < 2 and (
             self._layout_indicates_rich_structure(layout_doc) or len(raw_text.strip()) >= 80
         ):
@@ -173,6 +180,18 @@ class HybridExtractionOrchestrator:
         val = (res.extracted_value or "").strip()
         return any(marker in val for marker in REDACTED_PLACEHOLDER_MARKERS)
 
+    @staticmethod
+    def _bound_ai_input_text(text: str, max_chars: int) -> Tuple[str, bool]:
+        """Truncates oversized documents cleanly while preserving head and tail context."""
+        if max_chars <= 0 or len(text) <= max_chars:
+            return text, False
+        marker = "\n\n...[truncated for AI context limit]...\n\n"
+        usable = max(200, max_chars - len(marker))
+        head_len = int(usable * 0.70)
+        tail_len = max(0, usable - head_len)
+        bounded = f"{text[:head_len]}{marker}{text[-tail_len:] if tail_len else ''}"
+        return bounded, True
+
     def _run_ai_pass(
         self,
         *,
@@ -183,6 +202,7 @@ class HybridExtractionOrchestrator:
         layout_doc: Optional[LayoutDocument],
         cfg: Settings,
         reject_ungrounded: bool,
+        warnings_out: Optional[List[str]] = None,
     ) -> List[ExtractionResult]:
         if not provider.is_available():
             raise AIProviderError(
@@ -197,6 +217,12 @@ class HybridExtractionOrchestrator:
             category=schema.category,
             settings=cfg,
         )
+        max_input_chars = int(getattr(cfg, "AI_MAX_INPUT_CHARS", 9000))
+        bounded_text, was_truncated = self._bound_ai_input_text(safe_text, max_input_chars)
+        if was_truncated and warnings_out is not None:
+            warnings_out.append(
+                f"Document text truncated from {len(safe_text)} to {len(bounded_text)} chars for AI context window."
+            )
 
         engine = AIExtractionEngine(
             provider=provider,
@@ -205,7 +231,7 @@ class HybridExtractionOrchestrator:
         )
         layout_ctx = layout_doc.to_context_dict() if layout_doc is not None else None
         raw_ai_results = engine.extract(
-            safe_text,
+            bounded_text,
             category=schema.category,
             layout_context=layout_ctx,
         )
@@ -325,6 +351,7 @@ class HybridExtractionOrchestrator:
                     error_code="AI_PROVIDER_UNAVAILABLE",
                 )
 
+            ai_warnings: List[str] = []
             ai_results = self._run_ai_pass(
                 category=active_cat,
                 raw_text=raw_text,
@@ -333,6 +360,7 @@ class HybridExtractionOrchestrator:
                 layout_doc=layout_doc,
                 cfg=cfg,
                 reject_ungrounded=False,
+                warnings_out=ai_warnings,
             )
             ai_filtered = [r for r in ai_results if r.field_name not in protected]
             report = self._validator.validate(active_cat, ai_filtered)
@@ -342,7 +370,7 @@ class HybridExtractionOrchestrator:
                 mode_executed=ExtractionMode.AI.value,
                 ai_invoked=True,
                 ai_succeeded=True,
-                warnings=report.warnings,
+                warnings=list(dict.fromkeys(ai_warnings + report.warnings)),
                 layout_used=layout_doc is not None,
                 summary_message=f"AI-assisted extraction produced {len(report.results)} field(s).",
             )
@@ -391,6 +419,7 @@ class HybridExtractionOrchestrator:
                         layout_doc=layout_doc,
                         cfg=cfg,
                         reject_ungrounded=True,
+                        warnings_out=warnings,
                     )
                     ai_succeeded = True
                 except AIProviderError as ai_err:

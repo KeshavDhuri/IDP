@@ -15,6 +15,7 @@ import { ConfidenceIndicator } from '../extraction/ConfidenceIndicator';
 import { DocumentTypeBadge, DOCUMENT_CATEGORIES, getCategoryMeta } from './DocumentTypeBadge';
 import { documentsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessage } from '../../utils/errorMessage';
 
 export function ClassificationPanel({
   document,
@@ -45,7 +46,7 @@ export function ClassificationPanel({
       toast.success(`Classification confirmed as ${getCategoryMeta(updated.document_type).label}.`);
       if (onClassificationUpdated) onClassificationUpdated(updated);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to confirm classification.';
+      const msg = extractApiErrorMessage(err, 'Failed to confirm classification.');
       toast.error(msg);
     } finally {
       setIsReviewing(false);
@@ -61,7 +62,7 @@ export function ClassificationPanel({
       toast.success(`Document category updated to ${getCategoryMeta(updated.document_type).label}.`);
       if (onClassificationUpdated) onClassificationUpdated(updated);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update classification.';
+      const msg = extractApiErrorMessage(err, 'Failed to update classification.');
       toast.error(msg);
     } finally {
       setIsReviewing(false);

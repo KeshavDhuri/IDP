@@ -7,6 +7,7 @@ import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../context/ToastContext';
+import { extractApiErrorMessage } from '../utils/errorMessage';
 
 const DEFAULT_FILTERS = {
   search_scope: 'all',
@@ -184,7 +185,7 @@ export function DocumentsPage() {
     } catch (err) {
       if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       if (seq !== requestSeqRef.current) return;
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to load documents.';
+      const msg = extractApiErrorMessage(err, 'Failed to load documents.');
       toast.error(msg);
     } finally {
       if (seq === requestSeqRef.current) {
@@ -260,7 +261,7 @@ export function DocumentsPage() {
       toast.success(`Background job #${job.id} queued (${job.requested_extraction_mode}).`);
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Processing failed.';
+      const msg = extractApiErrorMessage(err, 'Processing failed.');
       toast.error(msg);
     } finally {
       setProcessingDocId(null);
@@ -282,7 +283,7 @@ export function DocumentsPage() {
       }
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Classification failed.';
+      const msg = extractApiErrorMessage(err, 'Classification failed.');
       toast.error(msg);
     } finally {
       setClassifyingDocId(null);
@@ -296,7 +297,7 @@ export function DocumentsPage() {
       toast.success(`Routed to "${wfRes.assigned_queue}" (${wfRes.workflow_status}).`);
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Workflow routing failed.';
+      const msg = extractApiErrorMessage(err, 'Workflow routing failed.');
       toast.error(msg);
     } finally {
       setRoutingDocId(null);
@@ -310,7 +311,7 @@ export function DocumentsPage() {
       toast.success(`Structured extraction completed: ${res.fields_extracted} fields found.`);
       navigate(`/documents/${docId}`);
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Extraction failed.';
+      const msg = extractApiErrorMessage(err, 'Extraction failed.');
       toast.error(msg);
     } finally {
       setExtractingDocId(null);
@@ -332,7 +333,7 @@ export function DocumentsPage() {
       setRenameTarget(null);
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Rename failed.';
+      const msg = extractApiErrorMessage(err, 'Rename failed.');
       toast.error(msg);
     } finally {
       setMutatingDocId(null);
@@ -347,7 +348,7 @@ export function DocumentsPage() {
       setSelectedIds((prev) => prev.filter((id) => id !== doc.id));
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Archive failed.';
+      const msg = extractApiErrorMessage(err, 'Archive failed.');
       toast.error(msg);
     } finally {
       setMutatingDocId(null);
@@ -362,7 +363,7 @@ export function DocumentsPage() {
       setSelectedIds((prev) => prev.filter((id) => id !== doc.id));
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Restore failed.';
+      const msg = extractApiErrorMessage(err, 'Restore failed.');
       toast.error(msg);
     } finally {
       setMutatingDocId(null);
@@ -380,7 +381,7 @@ export function DocumentsPage() {
       setSelectedIds((prev) => prev.filter((id) => id !== idToDelete));
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Delete failed.';
+      const msg = extractApiErrorMessage(err, 'Delete failed.');
       toast.error(msg);
     } finally {
       setMutatingDocId(null);
@@ -413,7 +414,7 @@ export function DocumentsPage() {
       setBulkDeleteConfirmOpen(false);
       fetchDocuments();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Bulk operation failed.';
+      const msg = extractApiErrorMessage(err, 'Bulk operation failed.');
       toast.error(msg);
     } finally {
       setIsBulkLoading(false);

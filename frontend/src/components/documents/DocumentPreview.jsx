@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessageAsync } from '../../utils/errorMessage';
 
 export function DocumentPreview({ documentId, filename, mimeType }) {
   const [fileUrl, setFileUrl] = useState(null);
@@ -32,7 +33,7 @@ export function DocumentPreview({ documentId, filename, mimeType }) {
       activeUrlRef.current = url;
       setFileUrl(url);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to load document preview.';
+      const msg = await extractApiErrorMessageAsync(err, 'Failed to load document preview.');
       setError(msg);
       toast.error(msg);
     } finally {

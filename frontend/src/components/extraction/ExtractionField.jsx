@@ -14,6 +14,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { documentsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessage } from '../../utils/errorMessage';
 
 export function ExtractionField({ field, documentId, onFieldUpdated }) {
   const isStructured = Array.isArray(field.structured_value) && field.structured_value.length > 0;
@@ -68,11 +69,7 @@ export function ExtractionField({ field, documentId, onFieldUpdated }) {
       setIsEditing(false);
       if (onFieldUpdated) onFieldUpdated(updated);
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
-        'Failed to update field.';
+      const msg = extractApiErrorMessage(err, 'Failed to update field.');
       toast.error(msg);
     } finally {
       setIsSaving(false);
@@ -86,7 +83,7 @@ export function ExtractionField({ field, documentId, onFieldUpdated }) {
       toast.success(`Approved "${field.field_name}".`);
       if (onFieldUpdated) onFieldUpdated(approved);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to approve field.';
+      const msg = extractApiErrorMessage(err, 'Failed to approve field.');
       toast.error(msg);
     } finally {
       setIsApproving(false);

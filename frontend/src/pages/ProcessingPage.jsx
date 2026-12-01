@@ -22,6 +22,7 @@ import { Button } from '../components/ui/Button';
 import { DocumentTypeBadge } from '../components/classification/DocumentTypeBadge';
 import { WorkflowStatusBadge, WorkflowQueueBadge } from '../components/workflows/WorkflowBadge';
 import { useToast } from '../context/ToastContext';
+import { extractApiErrorMessage } from '../utils/errorMessage';
 
 const ACTIVE_JOB_STATES = new Set(['queued', 'running', 'retry_scheduled', 'cancelling']);
 
@@ -68,7 +69,7 @@ export function ProcessingPage() {
       setJobs(jobsData.jobs || []);
       setJobCounts(jobsData.status_counts || {});
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to load workflow and processing queues.';
+      const msg = extractApiErrorMessage(err, 'Failed to load workflow and processing queues.');
       setLoadError(msg);
       if (!silent) toast.error(msg);
     } finally {
@@ -97,11 +98,7 @@ export function ProcessingPage() {
       toast.success(`Queued background job #${job.id} (${job.requested_extraction_mode}).`);
       await fetchQueueData();
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
-        'Could not queue processing job.';
+      const msg = extractApiErrorMessage(err, 'Could not queue processing job.');
       toast.error(msg);
     } finally {
       setProcessingId(null);
@@ -115,7 +112,7 @@ export function ProcessingPage() {
       toast.success(`Job #${jobId} re-queued.`);
       await fetchQueueData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Retry failed.';
+      const msg = extractApiErrorMessage(err, 'Retry failed.');
       toast.error(msg);
     } finally {
       setJobActionId(null);
@@ -129,7 +126,7 @@ export function ProcessingPage() {
       toast.info(`Job #${jobId}: ${res.status}.`);
       await fetchQueueData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Cancellation failed.';
+      const msg = extractApiErrorMessage(err, 'Cancellation failed.');
       toast.error(msg);
     } finally {
       setJobActionId(null);
@@ -143,7 +140,7 @@ export function ProcessingPage() {
       toast.success(`Routed to "${wfRes.assigned_queue}" (${wfRes.workflow_status}).`);
       await fetchQueueData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Workflow execution failed.';
+      const msg = extractApiErrorMessage(err, 'Workflow execution failed.');
       toast.error(msg);
     } finally {
       setRoutingId(null);
@@ -160,7 +157,7 @@ export function ProcessingPage() {
       toast.success('Document workflow approved.');
       await fetchQueueData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Approval failed.';
+      const msg = extractApiErrorMessage(err, 'Approval failed.');
       toast.error(msg);
     } finally {
       setUpdatingWorkflowDocId(null);

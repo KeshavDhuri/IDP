@@ -13,7 +13,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from jose import jwt
+import jwt
 
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import rate_limiter

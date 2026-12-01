@@ -714,6 +714,42 @@ class EvidenceVerifier:
                 winner.needs_review = True
             return winner
 
+        # Compatible string expansion (e.g., rule normalized 'B.Tech' from 'Bachelor of Technology' vs AI full title)
+        if (
+            value_type == "string"
+            and det_ev.is_grounded
+            and ai_ev.is_grounded
+            and not is_sensitive
+        ):
+            det_orig = re.sub(r"\s+", " ", (det_res.original_value or "").strip()).lower()
+            ai_val_norm = re.sub(r"\s+", " ", (ai_res.extracted_value or "").strip()).lower()
+            det_val_norm = re.sub(r"\s+", " ", (det_res.extracted_value or "").strip()).lower()
+            is_compatible_expansion = False
+            chosen_text = det_res.extracted_value
+            if det_orig and len(det_orig) >= 4 and re.search(rf"(?<!\w){re.escape(det_orig)}(?!\w)", ai_val_norm):
+                is_compatible_expansion = True
+                chosen_text = ai_res.extracted_value
+            elif det_val_norm and len(det_val_norm) >= 4 and re.search(rf"(?<!\w){re.escape(det_val_norm)}(?!\w)", ai_val_norm):
+                is_compatible_expansion = True
+                chosen_text = ai_res.extracted_value
+            if is_compatible_expansion:
+                strongest_ev = ai_ev if ai_ev.evidence_strength >= det_ev.evidence_strength else det_ev
+                return ExtractionResult(
+                    field_name=det_res.field_name,
+                    extracted_value=chosen_text,
+                    original_value=ai_res.original_value or det_res.original_value,
+                    confidence_score=clamp_confidence(min(0.95, max(det_res.confidence_score, ai_res.confidence_score) + 0.03)),
+                    is_validated=True,
+                    validation_message="Verified compatible expansion confirmed by rule-based and AI extraction.",
+                    needs_review=False,
+                    field_type=det_res.field_type,
+                    structured_value=det_res.structured_value or ai_res.structured_value,
+                    source_page=strongest_ev.source_page or det_res.source_page,
+                    source_snippet=strongest_ev.source_snippet or det_res.source_snippet,
+                    extraction_method="hybrid_verified",
+                    is_sensitive=is_sensitive,
+                )
+
         # Case 2: Conflict between deterministic and AI
         det_label = "[MASKED]" if is_sensitive else str(det_res.extracted_value or "")
         ai_label = "[MASKED]" if is_sensitive else str(ai_res.extracted_value or "")

@@ -223,14 +223,39 @@ class ContactExtractor:
 
     def extract_name(self, header_text: str, raw_text: str) -> Optional[ExtractionResult]:
         """
-        Extracts candidate person name using header positioning heuristics.
-        Prioritizes top prominent line with 2-4 alphabetic words.
+        Extracts candidate person name using explicit name labels first, falling
+        back to top prominent lines with 2-4 alphabetic words.
         """
-        # Look in header text first, fallback to first 10 lines of raw_text
-        lines = (header_text or raw_text).splitlines()[:10]
+        lines = (header_text or raw_text).splitlines()[:15]
 
-        candidate_name: Optional[str] = None
+        # 1. Explicit labeled person name (e.g., "Full Name: Elena Rostova")
         for line in lines:
+            clean = line.strip()
+            if not clean:
+                continue
+            label_m = re.match(
+                r"^(?:full\s+name|candidate\s+name|applicant\s+name|name)\s*[:\-]\s*([A-Za-z\.\'\-]+(?:\s+[A-Za-z\.\'\-]+){1,3})\s*$",
+                clean,
+                re.IGNORECASE,
+            )
+            if label_m:
+                extracted = re.sub(r"\s+", " ", label_m.group(1)).strip()
+                if not any(ch.isdigit() for ch in extracted):
+                    lower_words = {w.lower().strip(".,:;-_|") for w in extracted.split()}
+                    if not lower_words.intersection(self.DISQUALIFIED_NAME_WORDS):
+                        return ExtractionResult(
+                            field_name="full_name",
+                            extracted_value=extracted,
+                            original_value=clean,
+                            confidence_score=0.92,
+                            is_validated=True,
+                            validation_message="Extracted from explicit name label.",
+                            needs_review=False,
+                        )
+
+        # 2. Unlabeled prominent header lines (first 10 lines)
+        candidate_name: Optional[str] = None
+        for line in lines[:10]:
             clean = line.strip()
             if not clean or len(clean) > 50 or len(clean) < 3:
                 continue

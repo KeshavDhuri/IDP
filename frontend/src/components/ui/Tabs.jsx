@@ -4,15 +4,26 @@ import { twMerge } from 'tailwind-merge';
 
 export function Tabs({ tabs, activeTab, onChange, className = '' }) {
   return (
-    <div className={twMerge(clsx('flex items-center gap-1 border-b border-slate-800/80 pb-px', className))}>
+    <div
+      role="tablist"
+      className={twMerge(
+        clsx(
+          'flex items-center gap-1 w-full max-w-full overflow-x-auto border-b border-slate-800/80',
+          className
+        )
+      )}
+    >
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
           <button
             key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={clsx(
-              'flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-t-lg transition-colors relative',
+              'shrink-0 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-t-lg transition-colors relative',
               isActive
                 ? 'text-brand-400 bg-surface-900 border-t border-x border-slate-800'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-surface-850/50'
@@ -31,7 +42,7 @@ export function Tabs({ tabs, activeTab, onChange, className = '' }) {
               </span>
             )}
             {isActive && (
-              <div className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-brand-500 rounded-t" />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-500 rounded-t" />
             )}
           </button>
         );

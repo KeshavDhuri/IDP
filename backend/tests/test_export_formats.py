@@ -251,3 +251,51 @@ def test_empty_exports_produce_valid_csv_json_and_xlsx_artifacts(test_user: User
         else:
             wb = load_workbook(io.BytesIO(res.content))
             assert "Documents" in wb.sheetnames and wb["Documents"].max_row == 1
+
+
+def test_excel_truncation_emits_explicit_warning_and_metadata_notice(test_user: User) -> None:
+    headers = _auth(test_user)
+    db = SessionLocal()
+    try:
+        doc = Document(
+            user_id=test_user.id,
+            filename="long_cell_notice.pdf",
+            stored_filename=f"long_{uuid.uuid4().hex[:8]}.pdf",
+            file_path="long_cell_notice.pdf",
+            file_size=500,
+            mime_type="application/pdf",
+            status="completed",
+            document_type="unknown",
+        )
+        db.add(doc)
+        db.flush()
+        db.add(DocumentWorkflow(document_id=doc.id, user_id=test_user.id, workflow_status="processed", assigned_queue="general"))
+        ext = DocumentExtraction(document_id=doc.id, raw_text="Long body", extraction_method="pymupdf_native")
+        db.add(ext)
+        db.flush()
+        db.add(
+            ExtractedField(
+                extraction_id=ext.id,
+                field_name="notes",
+                field_type="scalar",
+                field_value="X" * 33500,
+                confidence_score=0.95,
+                is_validated=True,
+                extraction_method="rule_based",
+            )
+        )
+        db.commit()
+
+        res = client.post(
+            "/api/v1/exports",
+            headers=headers,
+            json={"format": "xlsx", "scope": "selected", "document_ids": [doc.id]},
+        )
+        assert res.status_code == 200
+        assert int(res.headers.get("X-Export-Warning-Count", "0")) >= 1
+        wb = load_workbook(io.BytesIO(res.content), data_only=False)
+        meta_ws = wb["Export Metadata"]
+        warnings = [str(row[1]) for row in meta_ws.iter_rows(min_row=2, values_only=True) if str(row[0]).startswith("warning_")]
+        assert any("32,767" in w for w in warnings), f"Expected 32,767 truncation notice in warnings={warnings}"
+    finally:
+        db.close()

@@ -129,21 +129,66 @@ class EducationExtractor:
                 )
         return None
 
+    INSTITUTION_BANNER_WORDS = (
+        "transcript",
+        "certificate",
+        "marksheet",
+        "mark sheet",
+        "grade card",
+        "diploma",
+        "degree award",
+        "statement of marks",
+        "page ",
+    )
+
     def extract_institution(self, edu_text: str, search_text: str) -> Optional[ExtractionResult]:
         """
-        Identifies academic institution name.
+        Identifies academic institution name, prioritizing explicitly labeled lines
+        and ignoring generic document title banners such as 'UNIVERSITY TRANSCRIPT'.
         """
         lines = (edu_text or search_text).splitlines()
+
+        # Pass 1: Explicitly labeled institution lines
+        for line in lines:
+            clean = line.strip()
+            m_lbl = re.match(
+                r"^(?:awarding\s+)?(?:institution|university|college|school|academy|institute(?:\s+name)?)\s*[:\-]\s*(.+)$",
+                clean,
+                flags=re.IGNORECASE,
+            )
+            if m_lbl:
+                candidate = re.sub(r"\s*[\(\[].*?[\)\]]", "", m_lbl.group(1)).strip(" ,;:-")
+                if len(candidate) >= 5 and not any(bw in candidate.lower() for bw in self.INSTITUTION_BANNER_WORDS):
+                    normalized_val = re.sub(r"\s+", " ", candidate)
+                    return ExtractionResult(
+                        field_name="institution",
+                        extracted_value=normalized_val,
+                        original_value=clean,
+                        confidence_score=0.90,
+                        is_validated=True,
+                        validation_message="Institution name extracted from explicit label.",
+                        needs_review=False,
+                    )
+
+        # Pass 2: Keyword lines excluding document heading banners
         for line in lines:
             clean = line.strip()
             if not clean or len(clean) > 100 or len(clean) < 5:
+                continue
+            if any(bw in clean.lower() for bw in self.INSTITUTION_BANNER_WORDS):
                 continue
 
             # Check if line contains institution keywords
             for kw in self.INSTITUTION_KEYWORDS:
                 if re.search(r"\b" + kw + r"\b", clean, re.IGNORECASE):
-                    # Clean up bullet points, colons, or dates
+                    # Clean up bullet points, explicit label prefixes, brackets, or dates
                     cleaned_name = re.sub(r"^[•\-\*\s]+", "", clean)
+                    cleaned_name = re.sub(
+                        r"^(?:institution|university|college|school|academy|institute\s+name)\s*[:\-]\s*",
+                        "",
+                        cleaned_name,
+                        flags=re.IGNORECASE,
+                    )
                     cleaned_name = re.sub(r"\s*[\(\[].*?[\)\]]", "", cleaned_name)
                     cleaned_name = re.sub(r"\b(?:20\d{2}|19\d{2})\b.*", "", cleaned_name)
                     cleaned_name = re.sub(r"[\s,;:-]+$", "", cleaned_name).strip()
@@ -336,9 +381,10 @@ class EducationExtractor:
         """
         text_to_scan = edu_text if edu_text else search_text
 
-        # 1. Explicit labeled graduation year
+        # 1. Explicit labeled graduation / completion year
         label_match = re.search(
-            r"(?:Graduation|Graduated|Passing\s+Year|Year\s+of\s+Passing|Batch|Class\s+of)[\s:]*(?:[12][0-9]{3}\s*[-–]\s*)?([12][0-9]{3})",
+            r"(?:Graduation(?:\s+Year)?|Graduated(?:\s+(?:in|on|Year))?|Year\s+of\s+(?:Graduation|Passing|Completion)|"
+            r"Passing\s+Year|Completion\s+Year|Batch|Class\s+of)\s*[:\-]?\s*(?:[12][0-9]{3}\s*[-–]\s*)?([12][0-9]{3})",
             text_to_scan,
             re.IGNORECASE,
         )

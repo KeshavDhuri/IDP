@@ -65,11 +65,13 @@ class SharedDomainValidator:
 
     @staticmethod
     def _pass_reconciled(res: ExtractionResult, message: str) -> None:
-        if res.extraction_method != "hybrid_conflict":
-            res.is_validated = True
-            if res.confidence_score >= settings.DEFAULT_CONFIDENCE_THRESHOLD:
-                res.needs_review = False
-            res.validation_message = message
+        threshold = float(get_settings().DEFAULT_CONFIDENCE_THRESHOLD)
+        # Do not promote ungrounded / low-confidence fields (e.g. 0.00 synthetic AI defaults) via coincidence
+        if res.extraction_method == "hybrid_conflict" or not res.is_validated or res.confidence_score < threshold:
+            return
+        res.is_validated = True
+        res.needs_review = False
+        res.validation_message = message
 
     @staticmethod
     def _by_name(results: List[ExtractionResult]) -> Dict[str, ExtractionResult]:
@@ -160,7 +162,7 @@ class SharedDomainValidator:
         if tot_res and tot_val is not None and tot_val >= zero and sub_val is not None and sub_val >= zero:
             expected = _q2(sub_val + (tax_val if tax_val is not None else zero) - abs(disc_val if disc_val is not None else zero))
             if abs(expected - tot_val) <= MONEY_TOLERANCE:
-                if tot_res.extraction_method != "hybrid_conflict":
+                if tot_res.extraction_method != "hybrid_conflict" and (sub_res is None or sub_res.is_validated):
                     self._pass_reconciled(
                         tot_res,
                         f"Total ({_q2(tot_val):.2f}) reconciled with subtotal, tax, and discount.",

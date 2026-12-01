@@ -129,7 +129,8 @@ class DocumentProcessorService:
                     logger.info("Native PyMuPDF extraction successful: doc_id=%d, pages=%d", document.id, pages)
                 else:
                     # Fallback to OCR for scanned / image-only PDFs
-                    logger.info("Native text insufficient (<%d chars). Attempting OCR fallback: doc_id=%d", settings.MIN_NATIVE_TEXT_LENGTH, document.id)
+                    cfg = get_settings()
+                    logger.info("Native text insufficient (<%d chars). Attempting OCR fallback: doc_id=%d", cfg.MIN_NATIVE_TEXT_LENGTH, document.id)
                     if not ocr_extractor.is_available():
                         raise DocumentProcessingException(
                             message="Scanned PDF requires OCR, but Tesseract OCR is not installed or configured on the system.",
@@ -138,7 +139,14 @@ class DocumentProcessorService:
                         )
 
                     images = pdf_extractor.render_pdf_pages_to_images(file_path)
-                    ocr_text, _ = ocr_extractor.extract_text_from_images(images)
+                    try:
+                        ocr_text, _ = ocr_extractor.extract_text_from_images(images)
+                    finally:
+                        for img in images:
+                            try:
+                                img.close()
+                            except Exception:
+                                pass
                     raw_text = ocr_text
                     extraction_method = "pymupdf+tesseract"
 

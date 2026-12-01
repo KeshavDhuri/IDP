@@ -4,6 +4,7 @@ import { documentsApi } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessage } from '../../utils/errorMessage';
 
 export function UploadDropzone({ onUploadSuccess }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -77,7 +78,7 @@ export function UploadDropzone({ onUploadSuccess }) {
       toast.success(`Successfully uploaded "${file.name}"`);
       if (onUploadSuccess) onUploadSuccess(result);
     } catch (err) {
-      const detail = err.response?.data?.message || err.message || 'Failed to upload document.';
+      const detail = extractApiErrorMessage(err, 'Failed to upload document.');
       setErrorMessage(detail);
       toast.error(detail);
     } finally {

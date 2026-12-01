@@ -24,6 +24,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Tabs } from '../components/ui/Tabs';
+import { extractApiErrorMessage } from '../utils/errorMessage';
 import { ProcessingPipeline } from '../components/processing/ProcessingPipeline';
 import { RawTextViewer } from '../components/processing/RawTextViewer';
 import { ExtractionPanel } from '../components/extraction/ExtractionPanel';
@@ -159,7 +160,7 @@ export function DocumentDetailsPage() {
         setJobHistory([]);
       }
     } catch (err) {
-      toast.error('Failed to load document details.');
+      toast.error(extractApiErrorMessage(err, 'Failed to load document details.'));
     } finally {
       setIsLoading(false);
     }
@@ -214,11 +215,7 @@ export function DocumentDetailsPage() {
       toast.success(`Background processing job #${job.id} queued (${job.requested_extraction_mode}).`);
       setActiveTab('pipeline');
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
-        'Could not submit processing job.';
+      const msg = extractApiErrorMessage(err, 'Could not submit processing job.');
       toast.error(msg);
     } finally {
       setIsProcessing(false);
@@ -237,7 +234,7 @@ export function DocumentDetailsPage() {
       );
       await loadDocumentData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Could not cancel job.';
+      const msg = extractApiErrorMessage(err, 'Could not cancel job.');
       toast.error(msg);
     } finally {
       setIsJobActionLoading(false);
@@ -252,7 +249,7 @@ export function DocumentDetailsPage() {
       toast.success(`Job #${jobId} re-queued for execution.`);
       setActiveTab('pipeline');
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Could not retry job.';
+      const msg = extractApiErrorMessage(err, 'Could not retry job.');
       toast.error(msg);
     } finally {
       setIsJobActionLoading(false);
@@ -274,7 +271,7 @@ export function DocumentDetailsPage() {
       }
       await loadDocumentData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Classification failed.';
+      const msg = extractApiErrorMessage(err, 'Classification failed.');
       toast.error(msg);
     } finally {
       setIsClassifying(false);
@@ -288,7 +285,7 @@ export function DocumentDetailsPage() {
       toast.success(`Workflow routed to "${wfRes.assigned_queue}" (${wfRes.workflow_status}).`);
       await loadDocumentData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Workflow execution failed.';
+      const msg = extractApiErrorMessage(err, 'Workflow execution failed.');
       toast.error(msg);
     } finally {
       setIsExecutingWorkflow(false);
@@ -310,11 +307,7 @@ export function DocumentDetailsPage() {
       await loadDocumentData();
       setActiveTab('fields');
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
-        'Structured extraction failed.';
+      const msg = extractApiErrorMessage(err, 'Structured extraction failed.');
       toast.error(msg);
     } finally {
       setIsExtracting(false);
@@ -331,7 +324,7 @@ export function DocumentDetailsPage() {
       setRenameModalOpen(false);
       await loadDocumentData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Rename failed.';
+      const msg = extractApiErrorMessage(err, 'Rename failed.');
       toast.error(msg);
     } finally {
       setIsManaging(false);
@@ -351,7 +344,7 @@ export function DocumentDetailsPage() {
       }
       await loadDocumentData();
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Archive action failed.';
+      const msg = extractApiErrorMessage(err, 'Archive action failed.');
       toast.error(msg);
     } finally {
       setIsManaging(false);
@@ -366,7 +359,7 @@ export function DocumentDetailsPage() {
       setDeleteModalOpen(false);
       navigate('/documents');
     } catch (err) {
-      const msg = err.response?.data?.error?.message || err.message || 'Delete failed.';
+      const msg = extractApiErrorMessage(err, 'Delete failed.');
       toast.error(msg);
     } finally {
       setIsManaging(false);
@@ -573,7 +566,7 @@ export function DocumentDetailsPage() {
       {/* Main Grid: Left metadata & Right Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Document Spec & Lifecycle */}
-        <div className="space-y-6 lg:col-span-1">
+        <div className="space-y-6 lg:col-span-1 min-w-0">
           {/* Metadata Card */}
           <Card className="space-y-3 p-4">
             <CardHeader className="p-0 pb-2">
@@ -634,7 +627,7 @@ export function DocumentDetailsPage() {
         </div>
 
         {/* Right Column: Classification + Workflow + Tabbed Intelligence Workspace */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 min-w-0 space-y-4">
           <ClassificationPanel
             document={document}
             classification={classification}

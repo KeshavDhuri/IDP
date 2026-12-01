@@ -14,6 +14,7 @@ import { ExtractionField } from './ExtractionField';
 import { DocumentTypeBadge } from '../classification/DocumentTypeBadge';
 import { documentsApi } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { extractApiErrorMessage } from '../../utils/errorMessage';
 
 const CATEGORY_SECTION_MAP = {
   resume: [
@@ -194,7 +195,7 @@ export function ExtractionPanel({
       toast.success(`Approved ${unapproved.length} validated fields.`);
       if (onFieldUpdated) onFieldUpdated();
     } catch (err) {
-      toast.error('Bulk approval encountered an error.');
+      toast.error(extractApiErrorMessage(err, 'Bulk approval encountered an error.'));
     } finally {
       setIsBulkApproving(false);
     }

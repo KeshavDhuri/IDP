@@ -5,7 +5,8 @@ Provides native bcrypt password hashing and JWT access token encoding/decoding.
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 import bcrypt
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError
 
 from app.core.config import ALLOWED_JWT_ALGORITHMS, get_settings
 from app.core.exceptions import AuthenticationException
@@ -84,7 +85,7 @@ def decode_access_token(token: str) -> Dict[str, Any]:
             algorithms=[algo],
             options={"require": ["exp", "sub"]},
         )
-    except JWTError as exc:
+    except PyJWTError as exc:
         raise AuthenticationException(
             message="Invalid, expired, or malformed authentication token",
             details={},

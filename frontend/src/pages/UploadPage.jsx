@@ -6,6 +6,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { jobsApi, systemApi } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { extractApiErrorMessage } from '../utils/errorMessage';
 
 export function UploadPage() {
   const [lastUploadedDoc, setLastUploadedDoc] = useState(null);
@@ -45,11 +46,7 @@ export function UploadPage() {
       setSubmittedJob(job);
       toast.success(`Background processing job #${job.id} queued (${job.requested_extraction_mode}).`);
     } catch (err) {
-      const msg =
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
-        'Could not queue processing job.';
+      const msg = extractApiErrorMessage(err, 'Could not queue processing job.');
       toast.error(msg);
     } finally {
       setIsSubmittingJob(false);
