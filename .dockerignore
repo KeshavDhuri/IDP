@@ -1,0 +1,41 @@
+# Git & local tools
+.git
+.gitignore
+.agents/
+skills-lock.json
+.playwright-mcp/
+.runtime/
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+!.env.docker.example
+*.pem
+*.key
+
+# Python caches & virtual environments
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+.coverage
+htmlcov/
+
+# Node caches & prebuilt output
+**/node_modules/
+frontend/dist/
+frontend/.dist/
+frontend/.vite/
+
+# Local storage & evaluation artifacts
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep
+backend/storage/temp/*
+!backend/storage/temp/.gitkeep
+evaluation/
+*.sqlite3
+*.db
+mysql_data/
+*.log

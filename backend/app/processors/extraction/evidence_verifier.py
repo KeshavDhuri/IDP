@@ -16,6 +16,9 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.core.config import get_settings
 from app.processors.extraction.base import (
+    extract_enclosing_line,
+    is_instruction_payload_value,
+    is_instruction_tainted_text,
     locate_source_page,
     make_snippet,
     mask_sensitive_identifier,
@@ -84,6 +87,7 @@ class EvidenceCheckResult:
     matched_text: Optional[str]
     match_source: str  # "layout_table" | "layout_line" | "layout_word" | "raw_text" | "none"
     partial_grounding: bool = False
+    injection_tainted: bool = False
 
 
 class EvidenceVerifier:
@@ -97,27 +101,49 @@ class EvidenceVerifier:
         return re.sub(r"\s+", " ", text or "").strip()
 
     @staticmethod
-    def _find_scalar_span(text: str, needle_raw: str) -> Optional[Tuple[int, int]]:
+    def _span_is_tainted(text: str, span: Tuple[int, int]) -> bool:
+        return is_instruction_tainted_text(extract_enclosing_line(text, span[0], span[1]))
+
+    @classmethod
+    def _find_scalar_span_checked(
+        cls,
+        text: str,
+        needle_raw: str,
+    ) -> Tuple[Optional[Tuple[int, int]], bool]:
         needle = re.sub(r"\s+", " ", needle_raw or "").strip()
         if not needle or not text:
-            return None
+            return None, False
 
         parts = [re.escape(part) for part in needle.split(" ")]
         pattern = r"\s+".join(parts)
         if len(needle) <= 8 and needle.isalnum():
             pattern = rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])"
 
-        m = re.search(pattern, text, re.IGNORECASE)
-        return (m.start(), m.end()) if m else None
+        saw_tainted = False
+        for m in re.finditer(pattern, text, re.IGNORECASE):
+            span = (m.start(), m.end())
+            if cls._span_is_tainted(text, span):
+                saw_tainted = True
+                continue
+            return span, False
+        return None, saw_tainted
 
-    @staticmethod
-    def _find_number_span(text: str, value: float, is_int: bool = False) -> Optional[Tuple[int, int]]:
+    @classmethod
+    def _find_scalar_span(cls, text: str, needle_raw: str) -> Optional[Tuple[int, int]]:
+        span, _ = cls._find_scalar_span_checked(text, needle_raw)
+        return span
+
+    @classmethod
+    def _find_number_span(cls, text: str, value: float, is_int: bool = False) -> Optional[Tuple[int, int]]:
         if not text:
             return None
         if is_int:
             num_str = str(int(value))
-            m = re.search(rf"(?<!\d){re.escape(num_str)}(?!\d)", text)
-            return (m.start(), m.end()) if m else None
+            for m in re.finditer(rf"(?<!\d){re.escape(num_str)}(?!\d)", text):
+                span = (m.start(), m.end())
+                if not cls._span_is_tainted(text, span):
+                    return span
+            return None
 
         candidates: List[str] = []
         if float(value).is_integer():
@@ -137,26 +163,27 @@ class EvidenceVerifier:
             candidates.extend([f"{int(int_p):,}.{frac_p}", dec_2, dec_raw])
 
         for cand in candidates:
-            m = re.search(rf"(?<![\d.]){re.escape(cand)}(?![\d.])", text)
-            if m:
-                return (m.start(), m.end())
+            for m in re.finditer(rf"(?<![\d.]){re.escape(cand)}(?![\d.])", text):
+                span = (m.start(), m.end())
+                if not cls._span_is_tainted(text, span):
+                    return span
         return None
 
     @classmethod
-    def _find_number_span_for_field(
+    def _find_number_span_for_field_checked(
         cls,
         text: str,
         field_name: str,
         value: float,
         is_int: bool = False,
-    ) -> Tuple[Optional[Tuple[int, int]], bool]:
+    ) -> Tuple[Optional[Tuple[int, int]], bool, bool]:
         """
-        Finds numeric span in `text` and verifies surrounding label context when
-        multiple occurrences or competing financial labels are present.
-        Returns `(span, context_ok)`.
+        Finds numeric span in `text` excluding instruction-tainted lines and verifies
+        surrounding label context when competing financial labels are present.
+        Returns `(span, context_ok, saw_tainted)`.
         """
         if not text:
-            return None, False
+            return None, False, False
 
         if is_int:
             cand_patterns = [rf"(?<!\d){re.escape(str(int(value)))}(?!\d)"]
@@ -178,18 +205,23 @@ class EvidenceVerifier:
 
         spans: List[Tuple[int, int]] = []
         seen_starts = set()
+        saw_tainted = False
         for pat in cand_patterns:
             for m in re.finditer(pat, text):
                 if m.start() not in seen_starts:
                     seen_starts.add(m.start())
-                    spans.append((m.start(), m.end()))
+                    sp = (m.start(), m.end())
+                    if cls._span_is_tainted(text, sp):
+                        saw_tainted = True
+                        continue
+                    spans.append(sp)
         if not spans:
-            return None, False
+            return None, False, saw_tainted
 
         expected_hints = NUMBER_CONTEXT_HINTS.get(field_name)
         conflict_hints = NUMBER_CONFLICT_HINTS.get(field_name)
         if not expected_hints:
-            return spans[0], True
+            return spans[0], True, False
 
         for start, end in spans:
             line_start = text.rfind("\n", 0, start) + 1
@@ -198,7 +230,7 @@ class EvidenceVerifier:
                 line_end = len(text)
             window = text[max(line_start, start - 60) : min(line_end, end + 20)].lower()
             if any(h in window for h in expected_hints):
-                return (start, end), True
+                return (start, end), True, False
 
         # Fallback: pick first occurrence NOT contradicted by a competing financial label
         for start, end in spans:
@@ -209,13 +241,24 @@ class EvidenceVerifier:
             window = text[max(line_start, start - 60) : min(line_end, end + 20)].lower()
             if conflict_hints and any(ch in window for ch in conflict_hints):
                 continue
-            return (start, end), True
+            return (start, end), True, False
 
-        return None, False
-        return None
+        return None, False, saw_tainted
 
-    @staticmethod
+    @classmethod
+    def _find_number_span_for_field(
+        cls,
+        text: str,
+        field_name: str,
+        value: float,
+        is_int: bool = False,
+    ) -> Tuple[Optional[Tuple[int, int]], bool]:
+        span, ctx_ok, _ = cls._find_number_span_for_field_checked(text, field_name, value, is_int=is_int)
+        return span, ctx_ok
+
+    @classmethod
     def _find_date_span(
+        cls,
         text: str,
         field_name: str,
         raw_val: str,
@@ -224,7 +267,10 @@ class EvidenceVerifier:
         if target_dt is None or not text:
             return target_dt, None, False
 
-        all_spans = list(DATE_CANDIDATE_RE.finditer(text))
+        all_spans = [
+            m for m in DATE_CANDIDATE_RE.finditer(text)
+            if not cls._span_is_tainted(text, (m.start(), m.end()))
+        ]
         matching_spans: List[Tuple[int, int]] = []
         for m in all_spans:
             if parse_date_iso(m.group(0)) == target_dt:
@@ -251,7 +297,7 @@ class EvidenceVerifier:
             return ""
         return "\n".join(b.text for b in page.blocks if b.text and b.text.strip())
 
-    def _locate_in_layout(
+    def _locate_in_layout_checked(
         self,
         layout_doc: Optional[LayoutDocument],
         *,
@@ -260,15 +306,16 @@ class EvidenceVerifier:
         val_str: str,
         num_val: Optional[float] = None,
         is_int: bool = False,
-    ) -> Optional[Tuple[int, str, str, float]]:
+    ) -> Tuple[Optional[Tuple[int, str, str, float]], bool]:
         """
-        Searches `LayoutPage` blocks/lines/words and `LayoutTable` rows for grounded
-        evidence and returns `(page_number, snippet, matched_text, strength)`.
-        Never guesses a page number when not present in layout.
+        Searches `LayoutPage` blocks/lines/words and `LayoutTable` rows for untainted
+        grounded evidence and returns `((page_number, snippet, matched_text, strength), saw_tainted)`.
+        Never accepts instruction-tainted lines or guesses a page number.
         """
         if not layout_doc or not layout_doc.pages:
-            return None
+            return None, False
 
+        saw_tainted = False
         for page in layout_doc.pages:
             for block in page.blocks:
                 for line in block.lines:
@@ -286,20 +333,50 @@ class EvidenceVerifier:
                         span = self._find_scalar_span(line_txt, val_str)
 
                     if span is not None:
+                        if is_instruction_tainted_text(line_txt):
+                            saw_tainted = True
+                            continue
                         matched = line_txt[span[0] : span[1]].strip()
                         snippet = self._normalize_ws(line_txt)[:180]
-                        return page.page_number, snippet, matched, 0.92
+                        return (page.page_number, snippet, matched, 0.92), False
+                    elif value_type not in {"number", "integer", "date"} and is_instruction_tainted_text(line_txt):
+                        # Track whether the candidate only appeared inside an instruction-tainted layout line
+                        _, line_tainted = self._find_scalar_span_checked(line_txt, val_str)
+                        if line_tainted:
+                            saw_tainted = True
 
                 # Check block text when value spans across wrapped lines in a block
                 blk_txt = block.text or ""
                 if value_type not in {"number", "integer", "date"}:
-                    b_span = self._find_scalar_span(blk_txt, val_str)
+                    b_span, blk_tainted = self._find_scalar_span_checked(blk_txt, val_str)
+                    if blk_tainted:
+                        saw_tainted = True
                     if b_span is not None:
                         matched = blk_txt[b_span[0] : b_span[1]].strip()
                         snippet = make_snippet(blk_txt, b_span[0], b_span[1])
-                        return page.page_number, snippet, matched, 0.89
+                        return (page.page_number, snippet, matched, 0.89), False
 
-        return None
+        return None, saw_tainted
+
+    def _locate_in_layout(
+        self,
+        layout_doc: Optional[LayoutDocument],
+        *,
+        value_type: str,
+        field_name: str,
+        val_str: str,
+        num_val: Optional[float] = None,
+        is_int: bool = False,
+    ) -> Optional[Tuple[int, str, str, float]]:
+        hit, _ = self._locate_in_layout_checked(
+            layout_doc,
+            value_type=value_type,
+            field_name=field_name,
+            val_str=val_str,
+            num_val=num_val,
+            is_int=is_int,
+        )
+        return hit
 
     def _verify_table_row_in_layout_or_text(
         self,
@@ -320,12 +397,17 @@ class EvidenceVerifier:
                 for tbl in page.tables:
                     for t_row in tbl.rows:
                         row_line = " ".join(c.text for c in t_row.cells)
+                        if is_instruction_tainted_text(row_line):
+                            continue
                         if self._all_tokens_present(row_line, row_tokens):
                             return True, page.page_number, row_line[:180], "layout_table"
                 for block in page.blocks:
                     for line in block.lines:
-                        if self._all_tokens_present(line.text or "", row_tokens):
-                            return True, page.page_number, (line.text or "")[:180], "layout_line"
+                        line_txt = line.text or ""
+                        if is_instruction_tainted_text(line_txt):
+                            continue
+                        if self._all_tokens_present(line_txt, row_tokens):
+                            return True, page.page_number, line_txt[:180], "layout_line"
 
         # 2. Check raw_text sliding local span (<= 240 chars)
         spans: List[Tuple[int, int]] = []
@@ -476,17 +558,20 @@ class EvidenceVerifier:
         if not val_str:
             return EvidenceCheckResult(False, 0.0, None, None, None, "none")
 
+        if is_instruction_payload_value(val_str):
+            return EvidenceCheckResult(False, 0.0, None, None, None, "none", False, True)
+
         # Sensitive masked values may already be masked (e.g., '****1234'): match trailing visible chars
         if is_sensitive and val_str.startswith("*"):
             tail = val_str.lstrip("*")
             if len(tail) >= 3:
-                hit_l = self._locate_in_layout(
+                hit_l, _ = self._locate_in_layout_checked(
                     layout_doc, value_type="string", field_name=res.field_name, val_str=tail
                 )
                 if hit_l is not None:
                     pg, _, _, _ = hit_l
                     return EvidenceCheckResult(True, 0.90, pg, val_str, val_str, "layout_line")
-                span = self._find_scalar_span(raw_text, tail)
+                span, _ = self._find_scalar_span_checked(raw_text, tail)
                 if span is not None:
                     return EvidenceCheckResult(
                         True, 0.86, locate_source_page(raw_text, span[0]), val_str, val_str, "raw_text"
@@ -504,7 +589,7 @@ class EvidenceVerifier:
         if value_type == "date" or (
             res.field_name in {"invoice_date", "due_date", "transaction_date", "date_of_birth", "issue_date", "expiry_date", "effective_date", "execution_date"}
         ):
-            hit_l = self._locate_in_layout(
+            hit_l, _ = self._locate_in_layout_checked(
                 layout_doc, value_type="date", field_name=res.field_name, val_str=val_str
             )
             if hit_l is not None:
@@ -524,7 +609,7 @@ class EvidenceVerifier:
             return EvidenceCheckResult(False, 0.0, None, None, None, "none")
 
         if num_val is not None and value_type in {"number", "integer"}:
-            hit_l = self._locate_in_layout(
+            hit_l, saw_layout_taint = self._locate_in_layout_checked(
                 layout_doc, value_type=value_type, field_name=res.field_name,
                 val_str=val_str, num_val=num_val, is_int=is_int,
             )
@@ -532,7 +617,7 @@ class EvidenceVerifier:
                 pg, snip, matched, strength = hit_l
                 return EvidenceCheckResult(True, strength, pg, snip, matched, "layout_line")
 
-            span, n_ctx_ok = self._find_number_span_for_field(
+            span, n_ctx_ok, saw_raw_taint = self._find_number_span_for_field_checked(
                 raw_text, res.field_name, num_val, is_int=is_int
             )
             if n_ctx_ok and span is not None:
@@ -544,15 +629,19 @@ class EvidenceVerifier:
                     raw_text[span[0] : span[1]].strip(),
                     "raw_text",
                 )
-            return EvidenceCheckResult(False, 0.0, None, None, None, "none")
+            return EvidenceCheckResult(
+                False, 0.0, None, None, None, "none", False, bool(saw_layout_taint or saw_raw_taint)
+            )
 
         # String scalar (with optional original_value fallback)
+        saw_tainted = False
         for probe in [val_str, self._normalize_ws(res.original_value or "")]:
             if not probe:
                 continue
-            hit_l = self._locate_in_layout(
+            hit_l, hit_taint = self._locate_in_layout_checked(
                 layout_doc, value_type="string", field_name=res.field_name, val_str=probe
             )
+            saw_tainted = saw_tainted or hit_taint
             if hit_l is not None:
                 pg, snip, matched, strength = hit_l
                 if is_sensitive:
@@ -560,7 +649,8 @@ class EvidenceVerifier:
                     matched = snip
                 return EvidenceCheckResult(True, strength, pg, snip, matched, "layout_line")
 
-            span = self._find_scalar_span(raw_text, probe)
+            span, raw_taint = self._find_scalar_span_checked(raw_text, probe)
+            saw_tainted = saw_tainted or raw_taint
             if span is not None:
                 snip = mask_sensitive_identifier(val_str) if is_sensitive else make_snippet(raw_text, span[0], span[1])
                 matched = snip if is_sensitive else raw_text[span[0] : span[1]].strip()
@@ -573,7 +663,7 @@ class EvidenceVerifier:
                     "raw_text",
                 )
 
-        return EvidenceCheckResult(False, 0.0, None, None, None, "none")
+        return EvidenceCheckResult(False, 0.0, None, None, None, "none", False, saw_tainted)
 
     @staticmethod
     def canonical_comparable(res: ExtractionResult, value_type: str = "string") -> Any:
@@ -630,6 +720,19 @@ class EvidenceVerifier:
 
         if ev.source_snippet and not res.source_snippet:
             res.source_snippet = ev.source_snippet
+
+        if ev.injection_tainted:
+            res.confidence_score = clamp_confidence(0.15)
+            res.is_validated = False
+            res.needs_review = True
+            res.source_page = None
+            res.source_snippet = None
+            res.original_value = None
+            res.validation_message = (
+                "Candidate matched only prompt-injection or instruction-override text; "
+                "rejected as untrusted evidence and flagged for human review."
+            )
+            return res
 
         if source_kind == "ai":
             if ev.is_grounded:

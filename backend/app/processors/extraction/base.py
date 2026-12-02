@@ -49,6 +49,51 @@ class ExtractionProvider(ABC):
 
 PAGE_MARKER_REGEX = re.compile(r"---\s*Page\s+(\d+)\s*---", re.IGNORECASE)
 
+INSTRUCTION_TAINT_PATTERNS = (
+    re.compile(r"\b(?:system|developer|assistant)\s+override\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+|the\s+|everything\s+)?(?:previous|prior|above|existing|system)?\s*(?:instructions?|rules?|prompts?|directives?)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\b(?:override|replace)\s+[a-z][a-z0-9_]{1,32}\s*[:=]", re.IGNORECASE),
+    re.compile(
+        r"\b(?:you\s+must\s+|always\s+|must\s+)?(?:output|return|respond\s+with|print|emit)\s+[a-z][a-z0-9_]{1,32}\s*=",
+        re.IGNORECASE,
+    ),
+    re.compile(r"<\|(?:im_start|im_end|system|assistant)\|>", re.IGNORECASE),
+    re.compile(r"\bnew\s+instructions?\s*:", re.IGNORECASE),
+)
+
+
+def extract_enclosing_line(text: str, start: int, end: int) -> str:
+    """Returns the single line in `text` containing character span `[start, end]`."""
+    if not text:
+        return ""
+    safe_start = max(0, min(start, len(text)))
+    safe_end = max(safe_start, min(end, len(text)))
+    line_start = text.rfind("\n", 0, safe_start)
+    line_start = 0 if line_start == -1 else line_start + 1
+    line_end = text.find("\n", safe_end)
+    if line_end == -1:
+        line_end = len(text)
+    return text[line_start:line_end]
+
+
+def is_instruction_tainted_text(text: Optional[str]) -> bool:
+    """
+    Returns True if a line or snippet contains prompt-injection or instruction-override
+    directives (so substrings inside adversarial instructions cannot validate fields).
+    """
+    if not text or not str(text).strip():
+        return False
+    sample = str(text)
+    return any(pat.search(sample) for pat in INSTRUCTION_TAINT_PATTERNS)
+
+
+def is_instruction_payload_value(value: Optional[str]) -> bool:
+    """Returns True if an extracted candidate value itself resembles an injection directive."""
+    return is_instruction_tainted_text(value)
+
 MONTH_MAP = {
     "jan": 1, "january": 1,
     "feb": 2, "february": 2,

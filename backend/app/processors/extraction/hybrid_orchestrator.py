@@ -252,6 +252,10 @@ class HybridExtractionOrchestrator:
                 layout_doc=layout_doc,
             )
             if reject_ungrounded and not ev.is_grounded and not ev.partial_grounding:
+                if ev.injection_tainted and warnings_out is not None:
+                    warnings_out.append(
+                        f"Ignored AI candidate for '{res.field_name}' matching prompt-injection text."
+                    )
                 continue
 
             self._verifier.enrich_single_result(
@@ -262,6 +266,10 @@ class HybridExtractionOrchestrator:
                 source_kind="ai",
                 threshold=threshold,
             )
+            if ev.injection_tainted and warnings_out is not None:
+                warnings_out.append(
+                    f"AI candidate for '{res.field_name}' matched prompt-injection text and was marked unvalidated for review."
+                )
 
             # Sensitive identifiers recovered by AI require explicit human confirmation
             if spec and spec.is_sensitive:

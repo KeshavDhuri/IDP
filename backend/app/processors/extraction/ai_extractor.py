@@ -16,6 +16,9 @@ from app.processors.ai.base import (
 )
 from app.processors.extraction.base import (
     BaseDocumentExtractor,
+    extract_enclosing_line,
+    is_instruction_payload_value,
+    is_instruction_tainted_text,
     locate_source_page,
     make_snippet,
     mask_sensitive_identifier,
@@ -82,17 +85,18 @@ class AIExtractionEngine(BaseDocumentExtractor):
         boundaries so short tokens do not trivially match unrelated substrings.
         """
         needle = self._normalize_whitespace(value)
-        if not needle:
+        if not needle or is_instruction_payload_value(needle):
             return None
 
-        # Direct case-insensitive match when exact characters exist
+        # Direct case-insensitive match when exact characters exist outside instruction lines
         pattern_parts = [re.escape(part) for part in needle.split(" ")]
         flex_pattern = r"\s+".join(pattern_parts)
         if len(needle) <= 8 and needle.isalnum():
             flex_pattern = rf"(?<![A-Za-z0-9]){flex_pattern}(?![A-Za-z0-9])"
 
-        m = re.search(flex_pattern, raw_text, re.IGNORECASE)
-        if m:
+        for m in re.finditer(flex_pattern, raw_text, re.IGNORECASE):
+            if is_instruction_tainted_text(extract_enclosing_line(raw_text, m.start(), m.end())):
+                continue
             return m.start(), m.end()
         return None
 
@@ -101,8 +105,10 @@ class AIExtractionEngine(BaseDocumentExtractor):
         if is_int:
             num_str = str(int(value))
             pat = re.compile(rf"(?<!\d){re.escape(num_str)}(?!\d)")
-            m = pat.search(raw_text)
-            return (m.start(), m.end()) if m else None
+            for m in pat.finditer(raw_text):
+                if not is_instruction_tainted_text(extract_enclosing_line(raw_text, m.start(), m.end())):
+                    return m.start(), m.end()
+            return None
 
         candidates = []
         if float(value).is_integer():
@@ -127,9 +133,9 @@ class AIExtractionEngine(BaseDocumentExtractor):
 
         for cand in candidates:
             pat = re.compile(rf"(?<![\d.]){re.escape(cand)}(?![\d.])")
-            m = pat.search(raw_text)
-            if m:
-                return m.start(), m.end()
+            for m in pat.finditer(raw_text):
+                if not is_instruction_tainted_text(extract_enclosing_line(raw_text, m.start(), m.end())):
+                    return m.start(), m.end()
         return None
 
     def _ground_date(
@@ -149,7 +155,10 @@ class AIExtractionEngine(BaseDocumentExtractor):
             return None, None, False
 
         matching_spans: List[Tuple[int, int]] = []
-        all_date_spans = list(DATE_CANDIDATE_RE.finditer(raw_text))
+        all_date_spans = [
+            m for m in DATE_CANDIDATE_RE.finditer(raw_text)
+            if not is_instruction_tainted_text(extract_enclosing_line(raw_text, m.start(), m.end()))
+        ]
         for m in all_date_spans:
             parsed = parse_date_iso(m.group(0))
             if parsed == target_date:

@@ -136,8 +136,9 @@ def validate_ai_endpoint_url(
                 provider_name=provider_name,
                 error_code="AI_SSRF_BLOCKED",
             )
-    elif hostname not in LOOPBACK_HOSTNAMES and hostname not in trusted_list:
-        # 2. DNS resolution guard against SSRF to link-local / private IPs
+    elif hostname not in LOOPBACK_HOSTNAMES:
+        # 2. DNS resolution guard against SSRF to link-local / metadata / untrusted private IPs
+        is_explicit_trusted = hostname in trusted_list
         try:
             addr_info = socket.getaddrinfo(hostname, parsed.port or (443 if scheme == "https" else 80), type=socket.SOCK_STREAM)
             for _fam, _type, _proto, _canon, sockaddr in addr_info:
@@ -148,7 +149,7 @@ def validate_ai_endpoint_url(
                         provider_name=provider_name,
                         error_code="AI_SSRF_BLOCKED",
                     )
-                if resolved_ip.is_private and not resolved_ip.is_loopback:
+                if resolved_ip.is_private and not resolved_ip.is_loopback and not is_explicit_trusted:
                     raise AIProviderError(
                         "AI endpoint hostname resolves to untrusted private IP.",
                         provider_name=provider_name,
@@ -157,7 +158,7 @@ def validate_ai_endpoint_url(
         except AIProviderError:
             raise
         except socket.gaierror:
-            # Offline/test hostnames verified later by caller when allow_external=True
+            # Offline/container-alias hostnames in trusted_list remain permitted; external check follows
             pass
 
     if not _is_local_hostname(hostname, trusted_local_hosts=trusted_list) and not allow_external:
