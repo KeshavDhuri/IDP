@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UploadCloud, FileText, ShieldCheck, Zap, Layers, ArrowRight, Play, Cpu } from 'lucide-react';
+import { FileText, ArrowRight, Play, Cpu } from 'lucide-react';
 import { UploadDropzone } from '../components/documents/UploadDropzone';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -62,48 +62,50 @@ export function UploadPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-            Upload Documents
-          </h2>
-          <p className="text-xs text-slate-400">
-            Upload documents for automated background extraction, classification, validation, and workflow routing.
-          </p>
-        </div>
+    <div className="max-w-4xl mx-auto space-y-5">
+      {/* Editorial Header */}
+      <div className="pb-4 border-b border-edge">
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+          Upload Documents
+        </h1>
+        <p className="text-xs text-ink-muted mt-1">
+          Ingest documents for background OCR, classification, structured extraction, and workflow routing.
+        </p>
       </div>
 
       {/* Pipeline Options Bar */}
-      <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-900 border-slate-800">
-        <label className="flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer select-none">
+      <Card className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label className="flex items-center gap-2.5 text-xs text-ink-secondary cursor-pointer select-none">
           <input
             type="checkbox"
             checked={autoStartProcessing}
             onChange={(e) => setAutoStartProcessing(e.target.checked)}
-            className="rounded border-slate-700 bg-surface-950 text-brand-500 focus:ring-brand-500"
+            className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
           />
           <span className="font-medium">Automatically queue unified processing job after upload</span>
         </label>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-400 flex items-center gap-1">
-            <Cpu className="w-3.5 h-3.5 text-brand-400" />
-            Mode:
+          <span className="text-ink-muted inline-flex items-center gap-1">
+            <Cpu className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+            <span>Mode:</span>
           </span>
-          <div className="inline-flex items-center rounded-lg border border-slate-700/80 bg-surface-950 p-0.5 text-[11px]">
+          <div
+            role="group"
+            aria-label="Extraction mode"
+            className="inline-flex items-center rounded-md border border-edge bg-subtle p-0.5 text-xs"
+          >
             <button
               type="button"
               disabled={!aiReady}
               title={aiReady ? 'Hybrid rule-based + AI extraction' : 'AI disabled or unavailable'}
               onClick={() => setExtractionMode('hybrid')}
-              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors duration-150 ${
                 extractionMode === 'hybrid' && aiReady
-                  ? 'bg-brand-600 text-white'
+                  ? 'bg-accent text-on-accent font-semibold'
                   : aiReady
-                  ? 'text-slate-300 hover:text-white'
-                  : 'text-slate-600 cursor-not-allowed'
+                    ? 'text-ink-secondary hover:text-ink'
+                    : 'text-ink-muted opacity-50 cursor-not-allowed'
               }`}
             >
               Hybrid
@@ -111,10 +113,10 @@ export function UploadPage() {
             <button
               type="button"
               onClick={() => setExtractionMode('rule_based')}
-              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors duration-150 ${
                 extractionMode === 'rule_based'
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-panel text-ink border border-edge font-semibold'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
               Rule-Based
@@ -124,12 +126,12 @@ export function UploadPage() {
               disabled={!aiReady}
               title={aiReady ? 'AI-assisted extraction' : 'AI disabled or unavailable'}
               onClick={() => setExtractionMode('ai')}
-              className={`px-2 py-1 rounded-md font-medium transition-colors ${
+              className={`px-2.5 py-1 rounded font-medium transition-colors duration-150 ${
                 extractionMode === 'ai' && aiReady
-                  ? 'bg-brand-600 text-white'
+                  ? 'bg-accent text-on-accent font-semibold'
                   : aiReady
-                  ? 'text-slate-300 hover:text-white'
-                  : 'text-slate-600 cursor-not-allowed'
+                    ? 'text-ink-secondary hover:text-ink'
+                    : 'text-ink-muted opacity-50 cursor-not-allowed'
               }`}
             >
               AI
@@ -141,26 +143,24 @@ export function UploadPage() {
       {/* Main Upload Dropzone */}
       <UploadDropzone onUploadSuccess={handleUploadSuccess} />
 
-      {/* Quick Action Card when Upload Completed */}
+      {/* Completed Upload Follow-Up */}
       {lastUploadedDoc && (
-        <Card className="bg-brand-500/5 border-brand-500/30 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-brand-500/10 border border-brand-500/30 text-brand-400">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-semibold text-white">
+        <Card className="p-4 bg-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <FileText className="w-5 h-5 text-accent shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-ink truncate">
                 {lastUploadedDoc.filename} is ready
-              </h4>
-              <p className="text-xs text-slate-400">
+              </h2>
+              <p className="text-xs text-ink-muted font-mono tabular-nums">
                 Document #{lastUploadedDoc.id} •{' '}
                 {submittedJob
                   ? `Job #${submittedJob.id} (${submittedJob.status}, ${submittedJob.requested_extraction_mode})`
-                  : 'Ready for automated pipeline execution'}
+                  : 'Ready for pipeline execution'}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!submittedJob && (
               <Button
                 size="sm"
@@ -184,35 +184,27 @@ export function UploadPage() {
         </Card>
       )}
 
-      {/* Extraction Pipeline Rules & Specs */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-        <Card className="space-y-2 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-brand-300">
-            <Zap className="w-4 h-4 text-brand-400" /> Unified Pipeline
-          </div>
-          <p className="text-xs text-slate-400">
-            Durable database-backed background jobs coordinate OCR, layout, classification, extraction, and routing.
+      {/* Flat 3-Column Ingestion Guarantees */}
+      <Card className="p-0 overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-edge">
+        <div className="p-4 space-y-1">
+          <p className="text-xs font-semibold text-ink">Unified Pipeline</p>
+          <p className="text-xs text-ink-muted">
+            Durable database-backed background jobs coordinate OCR, layout, classification, and routing.
           </p>
-        </Card>
-
-        <Card className="space-y-2 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Verified Storage
-          </div>
-          <p className="text-xs text-slate-400">
-            Magic byte verification prevents executable spoofing and enforces 25 MB upload boundaries.
+        </div>
+        <div className="p-4 space-y-1">
+          <p className="text-xs font-semibold text-ink">Verified Storage</p>
+          <p className="text-xs text-ink-muted">
+            Magic-byte inspection blocks spoofed extensions and enforces the 25 MB upload limit.
           </p>
-        </Card>
-
-        <Card className="space-y-2 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-purple-300">
-            <Layers className="w-4 h-4 text-purple-400" /> Structured & Review-Safe
-          </div>
-          <p className="text-xs text-slate-400">
-            Evidence-verified fields, validation checks, and protected human edits/approvals across retries.
+        </div>
+        <div className="p-4 space-y-1">
+          <p className="text-xs font-semibold text-ink">Review-Safe State</p>
+          <p className="text-xs text-ink-muted">
+            Grounded fields, validation checks, and human edits/approvals remain protected across retries.
           </p>
-        </Card>
-      </div>
+        </div>
+      </Card>
     </div>
   );
 }

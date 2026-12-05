@@ -151,8 +151,8 @@ export function ExportDialog({
     >
       <div className="space-y-4 text-xs">
         {/* Privacy Guarantee Banner */}
-        <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2 text-emerald-200">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div className="p-3 rounded-md bg-status-success-bg border border-status-success/30 flex items-start gap-2 text-status-success">
+          <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             Protected identity numbers and bank account identifiers remain masked. Raw OCR text, internal paths, and AI keys are excluded automatically.
           </span>
@@ -160,9 +160,9 @@ export function ExportDialog({
 
         {/* Review / Quality Warning Banner */}
         {(hasUnreviewedWarning || reprocessReviewRequired) && (
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>
+          <div className="p-3 rounded-md bg-status-warning-bg border border-status-warning/30 flex items-start gap-2 text-status-warning">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span className="text-ink-secondary">
               {reprocessReviewRequired
                 ? 'This document was reprocessed after prior approval and requires re-review. Quality warnings will be embedded in the export.'
                 : 'Selected content includes unreviewed or low-confidence extracted fields unless filtered below.'}
@@ -172,10 +172,10 @@ export function ExportDialog({
 
         {/* Format Selection */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted block">
             Export Format
-          </label>
-          <div className="grid grid-cols-3 gap-2">
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {FORMAT_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const active = format === opt.id;
@@ -183,18 +183,19 @@ export function ExportDialog({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setFormat(opt.id)}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                  className={`p-2.5 rounded-md border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary ${
                     active
-                      ? 'bg-brand-500/15 border-brand-500 text-white'
-                      : 'bg-surface-950/70 border-slate-800 text-slate-300 hover:border-slate-700'
+                      ? 'bg-subtle border-accent-secondary text-ink'
+                      : 'bg-panel border-edge text-ink-secondary hover:border-edge-strong hover:text-ink'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-semibold">
-                    <Icon className={`w-4 h-4 ${active ? 'text-brand-400' : 'text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-accent' : 'text-ink-muted'}`} aria-hidden="true" />
                     <span>{opt.label}</span>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-1">{opt.hint}</p>
+                  <p className="text-[11px] text-ink-muted mt-1">{opt.hint}</p>
                 </button>
               );
             })}
@@ -202,13 +203,13 @@ export function ExportDialog({
         </div>
 
         {/* Scope Summary / Switcher (for repository views) */}
-        <div className="p-3 rounded-xl bg-surface-950/80 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="p-3 rounded-md bg-subtle border border-edge space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               Export Scope
             </span>
             {capabilities && (
-              <Badge variant="default" size="xs">
+              <Badge variant="default" size="xs" className="font-mono tabular-nums">
                 Max {capabilities.max_documents} docs / {capabilities.max_records} records
               </Badge>
             )}
@@ -247,7 +248,7 @@ export function ExportDialog({
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               aria-label="Export document category"
-              className="w-full bg-surface-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 mt-1"
+              className="w-full bg-panel border border-edge-strong/70 rounded-md px-2.5 py-1.5 text-ink mt-1 focus:outline-none focus:ring-2 focus:ring-accent-secondary"
             >
               <option value="">Select Category...</option>
               {DOCUMENT_CATEGORIES.map((c) => (
@@ -258,61 +259,97 @@ export function ExportDialog({
             </select>
           )}
 
-          <p className="text-[11px] text-slate-300 font-mono">
-            Target: <strong className="text-white">{scopeSummaryText()}</strong>
+          <p className="text-[11px] text-ink-secondary font-mono">
+            Target: <strong className="text-ink">{scopeSummaryText()}</strong>
           </p>
         </div>
 
         {/* Review & Quality Controls */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-200">
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
-            <input type="checkbox" checked={approvedOnly} onChange={(e) => setApprovedOnly(e.target.checked)} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-ink">
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              checked={approvedOnly}
+              onChange={(e) => setApprovedOnly(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
+            />
             <span>Human-approved docs only</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
             <input
               type="checkbox"
               checked={completedWorkflowsOnly}
               onChange={(e) => setCompletedWorkflowsOnly(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
             />
             <span>Completed workflows only</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
-            <input type="checkbox" checked={validatedFieldsOnly} onChange={(e) => setValidatedFieldsOnly(e.target.checked)} />
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              checked={validatedFieldsOnly}
+              onChange={(e) => setValidatedFieldsOnly(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
+            />
             <span>Validated fields only</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
             <input
               type="checkbox"
               checked={excludeFieldsNeedingReview}
               onChange={(e) => setExcludeFieldsNeedingReview(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
             />
             <span>Exclude fields needing review</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
-            <input type="checkbox" checked={includeConfidence} onChange={(e) => setIncludeConfidence(e.target.checked)} />
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              checked={includeConfidence}
+              onChange={(e) => setIncludeConfidence(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
+            />
             <span>Include confidence scores</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
-            <input type="checkbox" checked={includeWorkflow} onChange={(e) => setIncludeWorkflow(e.target.checked)} />
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              checked={includeWorkflow}
+              onChange={(e) => setIncludeWorkflow(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
+            />
             <span>Include workflow metadata</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
-            <input type="checkbox" checked={includeEvidence} onChange={(e) => setIncludeEvidence(e.target.checked)} />
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              checked={includeEvidence}
+              onChange={(e) => setIncludeEvidence(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
+            />
             <span>Include sanitized evidence</span>
           </label>
-          <label className="flex items-center gap-2 p-2 rounded-lg bg-surface-950/50 border border-slate-800/80 cursor-pointer">
-            <input type="checkbox" checked={includeArchived} onChange={(e) => setIncludeArchived(e.target.checked)} />
+          <label className="flex items-center gap-2 p-2 rounded-md bg-panel border border-edge cursor-pointer hover:bg-subtle transition-colors">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => setIncludeArchived(e.target.checked)}
+              className="rounded border-edge-strong bg-panel text-accent focus:ring-accent-secondary"
+            />
             <span>Include archived documents</span>
           </label>
         </div>
 
         {/* Optional Field Subset Filter */}
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <label
+            htmlFor="export-field-subset"
+            className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted block"
+          >
             Optional Field Subset (comma-separated)
           </label>
           <input
+            id="export-field-subset"
             type="text"
             value={selectedFieldsText}
             onChange={(e) => setSelectedFieldsText(e.target.value)}
@@ -321,12 +358,15 @@ export function ExportDialog({
                 ? `All extracted fields (e.g. ${availableFields.slice(0, 3).join(', ')})`
                 : 'Leave blank to export all eligible fields (e.g. invoice_number, total_amount)'
             }
-            className="w-full bg-surface-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="w-full bg-panel border border-edge-strong/70 rounded-md px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent-secondary"
           />
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px]">
+          <div
+            role="alert"
+            className="p-2.5 rounded-md bg-status-danger-bg border border-status-danger/30 text-status-danger text-xs"
+          >
             {errorMsg}
           </div>
         )}

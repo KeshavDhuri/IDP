@@ -1,75 +1,80 @@
 import React from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
-import { Cpu, CheckCircle2, ShieldCheck, Zap, Layers, Sparkles, GitBranch } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Cpu, FileText, GitBranch, Layers, ShieldCheck, Tags } from 'lucide-react';
+import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
+import { Button } from '../ui/Button';
 
-export function ProcessingActivity({ metrics }) {
+export function ProcessingActivity() {
   const activities = [
     {
       title: 'Native PDF Text Extraction',
-      description: 'High-speed PyMuPDF rasterless text extraction engine',
-      badge: 'Active (Fast)',
+      description: 'PyMuPDF rasterless text extraction engine',
+      badge: 'Active',
       variant: 'brand',
-      icon: Zap,
+      icon: FileText,
     },
     {
       title: 'Tesseract OCR Fallback',
-      description: 'Automatic multi-page OCR for scanned pages and images',
+      description: 'Multi-page OCR for scanned pages and images',
       badge: 'Integrated',
-      variant: 'emerald',
+      variant: 'success',
       icon: Cpu,
     },
     {
-      title: 'Intelligent Document Classification',
-      description: 'Explainable rule-based routing with confidence & review flags',
-      badge: 'Phase 9 Active',
+      title: 'Document Classification',
+      description: 'Rule-based routing with confidence and review flags',
+      badge: 'Rule Engine',
       variant: 'info',
-      icon: Sparkles,
+      icon: Tags,
     },
     {
       title: 'Workflow Automation & Routing',
-      description: 'Priority rule engine assigning queues and HITL review states',
-      badge: 'Phase 10 Active',
+      description: 'Queue assignment protecting human-in-the-loop states',
+      badge: 'Active',
       variant: 'brand',
       icon: GitBranch,
     },
     {
       title: 'Deterministic Field Parsing',
-      description: 'Rule-based contact, education, and skills entity extraction',
-      badge: 'Phase 7 Active',
-      variant: 'purple',
+      description: 'Schema-typed entity and table extraction',
+      badge: 'Grounded',
+      variant: 'default',
       icon: Layers,
     },
     {
       title: 'Confidence & Range Validation',
-      description: 'Deterministic scoring with human review flag enforcement',
-      badge: 'Guaranteed',
+      description: 'Threshold enforcement and PII masking on exports',
+      badge: 'Enforced',
       variant: 'success',
       icon: ShieldCheck,
     },
   ];
 
   return (
-    <Card className="space-y-4">
-      <CardHeader className="p-0 pb-3">
-        <CardTitle>Pipeline Capabilities</CardTitle>
-        <CardDescription>Core document processing stages enabled on this node</CardDescription>
-      </CardHeader>
-      <div className="space-y-3">
-        {activities.map((act, index) => {
+    <Card className="p-0 overflow-hidden">
+      <div className="px-4 py-3 border-b border-edge bg-subtle flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-ink">Pipeline Capabilities</h2>
+          <p className="text-xs text-ink-muted">Processing stages active on this node</p>
+        </div>
+        <Link to="/settings">
+          <Button size="xs" variant="ghost">Diagnostics</Button>
+        </Link>
+      </div>
+      <div className="divide-y divide-edge">
+        {activities.map((act) => {
           const Icon = act.icon;
           return (
             <div
-              key={index}
-              className="p-3 bg-surface-950/60 border border-slate-800/80 rounded-xl flex items-center justify-between gap-3"
+              key={act.title}
+              className="px-4 py-2.5 flex items-center justify-between gap-3"
             >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-surface-850 border border-slate-700/60 text-slate-300">
-                  <Icon className="w-4 h-4 text-brand-400" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-semibold text-white leading-tight">{act.title}</h4>
-                  <p className="text-[11px] text-slate-400 leading-tight mt-0.5">{act.description}</p>
+              <div className="flex items-start gap-2.5 min-w-0">
+                <Icon className="w-4 h-4 text-accent shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-ink leading-tight">{act.title}</p>
+                  <p className="text-xs text-ink-muted leading-tight mt-0.5">{act.description}</p>
                 </div>
               </div>
               <Badge variant={act.variant} size="xs">{act.badge}</Badge>

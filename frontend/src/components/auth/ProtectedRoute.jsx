@@ -9,8 +9,8 @@ export function ProtectedRoute({ children }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-surface-950 flex items-center justify-center text-slate-400 text-xs gap-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-brand-400" />
+      <div className="min-h-screen bg-canvas flex items-center justify-center text-ink-muted text-xs gap-3">
+        <RefreshCw className="w-5 h-5 animate-spin text-accent-secondary" aria-hidden="true" />
         <span>Verifying IDP session...</span>
       </div>
     );

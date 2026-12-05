@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   GitBranch,
   Play,
@@ -11,7 +11,6 @@ import {
   Info,
   RotateCcw,
 } from 'lucide-react';
-import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { WorkflowStatusBadge, WorkflowQueueBadge, WORKFLOW_QUEUES } from './WorkflowBadge';
@@ -32,6 +31,12 @@ export function WorkflowPanel({
   const [rejectionReason, setRejectionReason] = useState('');
   const [selectedQueue, setSelectedQueue] = useState(workflow?.assigned_queue || 'Manual Review');
   const toast = useToast();
+
+  useEffect(() => {
+    if (workflow?.assigned_queue) {
+      setSelectedQueue(workflow.assigned_queue);
+    }
+  }, [workflow?.assigned_queue]);
 
   const status = workflow?.workflow_status;
   const canApprove = status === 'awaiting_review' || status === 'processing';
@@ -56,12 +61,12 @@ export function WorkflowPanel({
   };
 
   return (
-    <Card className="p-0 overflow-hidden space-y-0">
+    <section className="bg-panel border border-edge rounded-lg overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800 bg-surface-900 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3 border-b border-edge bg-subtle flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <GitBranch className="w-4 h-4 text-brand-400" />
-          <h3 className="text-sm font-semibold text-white">Workflow Automation & Routing</h3>
+          <GitBranch className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-ink">Workflow Automation &amp; Routing</h2>
           {workflow ? (
             <>
               <WorkflowStatusBadge status={workflow.workflow_status} size="xs" />
@@ -93,15 +98,15 @@ export function WorkflowPanel({
       </div>
 
       {/* Body */}
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-3.5">
         {!workflow ? (
-          <div className="p-4 rounded-xl bg-surface-950/60 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-md bg-subtle border border-edge flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-white">No workflow initialized yet</p>
-                <p className="text-[11px] text-slate-400">
-                  Execute the workflow engine to evaluate extraction, classification, and review rules and assign a queue.
+                <p className="text-xs font-semibold text-ink">No workflow initialized yet</p>
+                <p className="text-[11px] text-ink-muted">
+                  Evaluate extraction, classification, and review rules to assign a workflow queue.
                 </p>
               </div>
             </div>
@@ -118,16 +123,16 @@ export function WorkflowPanel({
         ) : (
           <>
             {/* Status & Queue Summary */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-surface-950/70 border border-slate-800/80">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2.5 border-y border-edge">
               <div className="space-y-1">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400 block">
+                <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted block">
                   Assigned Queue
                 </span>
                 <WorkflowQueueBadge queue={workflow.assigned_queue} size="sm" />
               </div>
 
               <div className="space-y-1 sm:text-right">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400 block">
+                <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted block">
                   Workflow Status
                 </span>
                 <div className="flex sm:justify-end">
@@ -138,32 +143,35 @@ export function WorkflowPanel({
 
             {/* Routing Reason */}
             {workflow.routing_reason && (
-              <div className="p-3 rounded-xl bg-surface-950/60 border border-slate-800/80 space-y-1">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400">
+              <div className="py-2 border-b border-edge space-y-1">
+                <span className="text-xs uppercase tracking-wider font-mono text-ink-muted block">
                   Routing Rationale
                 </span>
-                <p className="text-xs text-slate-200 leading-relaxed">{workflow.routing_reason}</p>
+                <p className="text-xs text-ink-secondary leading-relaxed">{workflow.routing_reason}</p>
               </div>
             )}
 
             {/* Rejection Reason Banner */}
             {workflow.workflow_status === 'rejected' && workflow.rejection_reason && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5">
-                <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div
+                role="alert"
+                className="p-3 rounded-md bg-status-danger-bg border border-status-danger/30 flex items-start gap-2.5"
+              >
+                <XCircle className="w-4 h-4 text-status-danger shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-0.5">
-                  <p className="text-xs font-semibold text-rose-300">Document Rejected</p>
-                  <p className="text-[11px] text-rose-200/90">{workflow.rejection_reason}</p>
+                  <p className="text-xs font-semibold text-status-danger">Document Rejected</p>
+                  <p className="text-[11px] text-ink-secondary">{workflow.rejection_reason}</p>
                 </div>
               </div>
             )}
 
             {/* Awaiting Review Banner */}
             {workflow.workflow_status === 'awaiting_review' && (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-md bg-status-warning-bg border border-status-warning/30 flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-status-warning shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-0.5">
-                  <p className="text-xs font-semibold text-amber-300">Awaiting Human Decision</p>
-                  <p className="text-[11px] text-amber-200/80">
+                  <p className="text-xs font-semibold text-status-warning">Awaiting Human Decision</p>
+                  <p className="text-[11px] text-ink-secondary">
                     Approve or reject this document below, or reassign it to another queue.
                   </p>
                 </div>
@@ -171,7 +179,7 @@ export function WorkflowPanel({
             )}
 
             {/* Action Strip based on Current Status */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-edge">
               <div className="flex flex-wrap items-center gap-2">
                 {canApprove && (
                   <Button
@@ -248,12 +256,12 @@ export function WorkflowPanel({
 
               {/* Queue Reassignment */}
               {status !== 'completed' && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select
                     aria-label="Reassign workflow queue"
                     value={selectedQueue}
                     onChange={(e) => setSelectedQueue(e.target.value)}
-                    className="bg-surface-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    className="bg-panel border border-edge-strong/70 rounded-md px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-accent-secondary"
                   >
                     {WORKFLOW_QUEUES.map((q) => (
                       <option key={q} value={q}>
@@ -284,17 +292,21 @@ export function WorkflowPanel({
 
             {/* Rejection Reason Form */}
             {showRejectBox && (
-              <div className="p-3 rounded-xl bg-surface-950 border border-rose-500/30 space-y-2">
-                <label className="text-[11px] font-semibold text-rose-300 block">
+              <div className="p-3 rounded-md bg-status-danger-bg border border-status-danger/30 space-y-2">
+                <label
+                  htmlFor="workflow-rejection-reason"
+                  className="text-xs font-semibold text-status-danger block"
+                >
                   Rejection Reason
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
+                    id="workflow-rejection-reason"
                     type="text"
                     placeholder="Enter reason for rejecting this document..."
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
-                    className="flex-1 bg-surface-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-rose-500"
+                    className="flex-1 bg-panel border border-edge-strong/70 rounded-md px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent-secondary"
                   />
                   <Button
                     size="xs"
@@ -318,46 +330,46 @@ export function WorkflowPanel({
             )}
 
             {/* Workflow Audit History */}
-            <div className="pt-3 border-t border-slate-800/80 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400 flex items-center gap-1.5">
-                  <History className="w-3 h-3 text-brand-400" />
+            <div className="pt-3 border-t border-edge space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted flex items-center gap-1.5">
+                  <History className="w-3 h-3 text-accent" aria-hidden="true" />
                   Workflow Audit History ({history.length})
                 </span>
                 {workflow.completed_at && (
-                  <span className="text-[10px] font-mono text-emerald-400">
+                  <span className="text-[11px] font-mono text-status-success tabular-nums">
                     Completed: {new Date(workflow.completed_at).toLocaleString()}
                   </span>
                 )}
               </div>
 
               {history.length === 0 ? (
-                <p className="text-[11px] text-slate-400 italic">No workflow events recorded yet.</p>
+                <p className="text-xs text-ink-muted italic">No workflow events recorded yet.</p>
               ) : (
-                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                <div className="border-t border-b border-edge divide-y divide-edge max-h-48 overflow-y-auto">
                   {history.map((item) => (
                     <div
                       key={item.id}
-                      className="p-2.5 rounded-lg bg-surface-950/60 border border-slate-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px]"
+                      className="px-2 py-2 bg-panel flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
                     >
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono font-semibold text-brand-300">
+                          <span className="font-mono font-semibold text-accent-secondary">
                             {item.action}
                           </span>
-                          <span className="text-slate-400">
+                          <span className="text-ink-muted">
                             {item.previous_status ? `${item.previous_status} → ` : ''}
-                            <strong className="text-slate-200">{item.new_status}</strong>
+                            <strong className="text-ink">{item.new_status}</strong>
                           </span>
                           {item.new_queue && (
-                            <span className="text-[10px] font-mono text-slate-400">
+                            <span className="text-[11px] font-mono text-ink-muted">
                               [{item.new_queue}]
                             </span>
                           )}
                         </div>
-                        {item.reason && <p className="text-slate-400">{item.reason}</p>}
+                        {item.reason && <p className="text-ink-secondary">{item.reason}</p>}
                       </div>
-                      <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                      <span className="text-[11px] font-mono text-ink-muted tabular-nums shrink-0">
                         {new Date(item.created_at).toLocaleString()}
                       </span>
                     </div>
@@ -368,7 +380,7 @@ export function WorkflowPanel({
           </>
         )}
       </div>
-    </Card>
+    </section>
   );
 }
 

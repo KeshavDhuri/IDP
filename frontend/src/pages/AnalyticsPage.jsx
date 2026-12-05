@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  BarChart3,
   Calendar,
   Download,
   FileSpreadsheet,
@@ -8,17 +7,14 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  Clock,
-  ShieldCheck,
-  Sparkles,
-  GitBranch,
+  Tags,
   Cpu,
   AlertTriangle,
 } from 'lucide-react';
 import { analyticsApi, reportsApi, exportsApi } from '../services/api';
-import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { SkeletonCard } from '../components/ui/Skeleton';
 import { MetricCard } from '../components/dashboard/MetricCard';
 import { HorizontalBarChart, TrendBarChart } from '../components/analytics/AnalyticsCharts';
 import { getCategoryMeta } from '../components/classification/DocumentTypeBadge';
@@ -183,30 +179,29 @@ export function AnalyticsPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      {/* Header & Controls */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Header & Date Range Toolbar */}
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-4 border-b border-edge">
         <div>
-          <h2 className="text-lg font-bold text-white tracking-tight">
-            Analytics, Reporting & Operational Monitoring
-          </h2>
-          <p className="text-xs text-slate-400">
-            Real-time SQL metrics across document processing, classification confidence, routing queues, and HITL reviews.
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            Analytics &amp; Operational Reports
+          </h1>
+          <p className="text-xs text-ink-muted mt-1">
+            Repository metrics across extraction throughput, classification confidence, queue timing, and human review
           </p>
         </div>
 
-        {/* Date Range + Export Toolbar */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-surface-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
-            <Calendar className="w-3.5 h-3.5 text-brand-400" />
+          <div className="flex items-center gap-1.5 bg-panel border border-edge-strong/70 rounded-md px-2.5 py-1.5">
+            <Calendar className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
             <select
               aria-label="Analytics date range"
               value={rangePreset}
               onChange={(e) => setRangePreset(e.target.value)}
-              className="bg-transparent text-xs text-slate-200 focus:outline-none"
+              className="bg-transparent text-xs text-ink focus:outline-none"
             >
               {RANGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-surface-900">
+                <option key={opt.value} value={opt.value} className="bg-panel text-ink">
                   {opt.label}
                 </option>
               ))}
@@ -220,15 +215,15 @@ export function AnalyticsPage() {
                 aria-label="Start date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="bg-surface-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+                className="bg-panel border border-edge-strong/70 rounded-md px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-accent-secondary"
               />
-              <span className="text-xs text-slate-400">to</span>
+              <span className="text-xs text-ink-muted">to</span>
               <input
                 type="date"
                 aria-label="End date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="bg-surface-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+                className="bg-panel border border-edge-strong/70 rounded-md px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-accent-secondary"
               />
               <Button size="xs" variant="primary" onClick={loadAnalytics} isLoading={isLoading}>
                 Apply
@@ -241,23 +236,22 @@ export function AnalyticsPage() {
             variant="outline"
             onClick={loadAnalytics}
             isLoading={isLoading}
+            aria-label="Refresh analytics metrics"
             title="Refresh metrics"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            {!isLoading && <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
           </Button>
         </div>
       </div>
 
       {/* Report Export Bar */}
-      <Card className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-brand-500/10 border border-brand-500/30 text-brand-400">
-            <Download className="w-4 h-4" />
-          </div>
+      <section className="bg-panel border border-edge rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <Download className="w-4 h-4 text-accent shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h3 className="text-xs font-semibold text-white">Downloadable Operational Reports</h3>
-            <p className="text-[11px] text-slate-400">
-              Export tenant-scoped metrics respecting the active date filter without exposing raw text.
+            <h2 className="text-xs font-semibold text-ink">Downloadable Operational Reports</h2>
+            <p className="text-xs text-ink-muted">
+              Export account-scoped summaries for the active date range without exposing raw document text
             </p>
           </div>
         </div>
@@ -267,7 +261,7 @@ export function AnalyticsPage() {
             aria-label="Report type"
             value={reportType}
             onChange={(e) => setReportType(e.target.value)}
-            className="bg-surface-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="bg-panel border border-edge-strong/70 rounded-md px-3 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-accent-secondary"
           >
             {REPORT_TYPES.map((rt) => (
               <option key={rt.value} value={rt.value}>
@@ -281,7 +275,7 @@ export function AnalyticsPage() {
             variant="outline"
             isLoading={exportingFormat === 'csv'}
             onClick={() => handleExport('csv')}
-            leftIcon={<FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />}
+            leftIcon={<FileSpreadsheet className="w-3.5 h-3.5 text-status-success" />}
           >
             Export CSV
           </Button>
@@ -295,29 +289,37 @@ export function AnalyticsPage() {
             Export PDF
           </Button>
         </div>
-      </Card>
+      </section>
 
       {/* Error State */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 text-xs text-rose-300">
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div
+          role="alert"
+          className="p-3.5 rounded-md bg-status-danger-bg border border-status-danger/30 flex items-center gap-2.5 text-xs text-status-danger"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
       {isLoading && !overview ? (
-        <div className="p-16 text-center text-xs text-slate-400 space-y-2">
-          <RefreshCw className="w-7 h-7 animate-spin mx-auto text-brand-400" />
-          <p>Aggregating operational metrics...</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : (
         <>
-          {/* Top KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Integrated 4-Cell KPI Ledger */}
+          <section
+            aria-label="Analytics key metrics"
+            className="bg-panel border border-edge rounded-lg overflow-hidden grid grid-cols-2 lg:grid-cols-4 [&>*]:border-edge [&>*:nth-child(odd)]:border-r lg:[&>*]:border-r lg:[&>*:last-child]:border-r-0 [&>*:nth-child(-n+2)]:border-b lg:[&>*]:border-b-0"
+          >
             <MetricCard
               title="Total Documents"
               value={docs?.total_documents ?? 0}
-              subtitle={`${docs?.processed_documents ?? 0} processed • ${docs?.failed_documents ?? 0} failed`}
+              subtitle={`${docs?.processed_documents ?? 0} processed · ${docs?.failed_documents ?? 0} failed`}
               icon={FileText}
               variant="brand"
             />
@@ -335,63 +337,63 @@ export function AnalyticsPage() {
                   ? `${Math.round(cls.avg_confidence * 100)}%`
                   : 'N/A'
               }
-              subtitle={`${cls?.high_confidence_count ?? 0} high • ${cls?.low_confidence_count ?? 0} low`}
-              icon={Sparkles}
+              subtitle={`${cls?.high_confidence_count ?? 0} high · ${cls?.low_confidence_count ?? 0} low`}
+              icon={Tags}
               variant="purple"
             />
             <MetricCard
               title="Awaiting Human Review"
               value={rev?.documents_awaiting_review ?? 0}
-              subtitle={`${rev?.fields_requiring_review ?? 0} fields flagged • ${rev?.fields_edited ?? 0} edited`}
+              subtitle={`${rev?.fields_requiring_review ?? 0} fields flagged · ${rev?.fields_edited ?? 0} edited`}
               icon={AlertTriangle}
               variant="amber"
             />
-          </div>
+          </section>
 
           {/* Processing Trends & Extraction Method Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="p-5 space-y-4 lg:col-span-2">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <section className="min-w-0 bg-panel border border-edge rounded-lg p-5 space-y-4 lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">
-                    Processing & Pipeline Activity Trends
-                  </h3>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="text-sm font-semibold text-ink">
+                    Processing &amp; Pipeline Activity Trends
+                  </h2>
+                  <p className="text-xs text-ink-muted">
                     Daily uploads, processing completions, failures, and completed workflows
                   </p>
                 </div>
-                <Badge variant="brand" size="xs">
+                <Badge variant="default" size="xs" className="font-mono tabular-nums">
                   {proc?.total_processing_attempts ?? 0} Attempts
                 </Badge>
               </div>
               <TrendBarChart
                 data={trends}
                 series={[
-                  { key: 'uploads', label: 'Uploads', color: '#6366f1' },
-                  { key: 'processing_completed', label: 'Processed', color: '#10b981' },
-                  { key: 'processing_failed', label: 'Failed', color: '#f43f5e' },
-                  { key: 'workflows_completed', label: 'Workflows Done', color: '#0ea5e9' },
+                  { key: 'uploads', label: 'Uploads', color: 'var(--accent-primary)' },
+                  { key: 'processing_completed', label: 'Processed', color: 'var(--status-success)' },
+                  { key: 'processing_failed', label: 'Failed', color: 'var(--status-danger)' },
+                  { key: 'workflows_completed', label: 'Workflows Done', color: 'var(--status-info)' },
                 ]}
               />
-            </Card>
+            </section>
 
-            <Card className="p-5 space-y-4">
-              <div className="border-b border-slate-800 pb-3">
-                <h3 className="text-sm font-semibold text-white">OCR vs Native PDF Usage</h3>
-                <p className="text-xs text-slate-400">
+            <section className="min-w-0 bg-panel border border-edge rounded-lg p-5 space-y-4">
+              <div className="border-b border-edge pb-3">
+                <h2 className="text-sm font-semibold text-ink">OCR vs Native PDF Usage</h2>
+                <p className="text-xs text-ink-muted">
                   Extraction method split and mean execution duration
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[11px] text-slate-400 block">Native PDF</span>
-                  <span className="text-base font-bold font-mono text-white">
+              <div className="grid grid-cols-2 border-y border-edge divide-x divide-edge bg-subtle">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Native PDF</span>
+                  <span className="text-base font-bold font-mono tabular-nums text-ink">
                     {proc?.native_pdf_documents ?? 0}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[11px] text-slate-400 block">Tesseract OCR</span>
-                  <span className="text-base font-bold font-mono text-white">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Tesseract OCR</span>
+                  <span className="text-base font-bold font-mono tabular-nums text-ink">
                     {proc?.ocr_documents ?? 0}
                   </span>
                 </div>
@@ -400,46 +402,48 @@ export function AnalyticsPage() {
                 items={methodItems}
                 emptyMessage="No extraction records in range."
               />
-              <div className="pt-2 border-t border-slate-800/70 flex justify-between text-[11px] text-slate-400">
-                <span>Avg Extraction Time:</span>
-                <span className="font-mono text-slate-200">{formatMs(proc?.avg_extraction_time_ms)}</span>
+              <div className="pt-2 border-t border-edge flex justify-between text-xs text-ink-muted">
+                <span>Avg Extraction Time</span>
+                <span className="font-mono tabular-nums text-ink font-medium">
+                  {formatMs(proc?.avg_extraction_time_ms)}
+                </span>
               </div>
-            </Card>
+            </section>
           </div>
 
           {/* Classification & Workflow Distribution */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="min-w-0 bg-panel border border-edge rounded-lg p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-ink">
                     Classification Category Distribution
-                  </h3>
-                  <p className="text-xs text-slate-400">
+                  </h2>
+                  <p className="text-xs text-ink-muted">
                     Category volume, confidence, and human overrides
                   </p>
                 </div>
-                <Badge variant="purple" size="xs">
+                <Badge variant="success" size="xs" className="font-mono tabular-nums">
                   {cls?.human_corrected_count ?? 0} Verified
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Classified</span>
-                  <span className="text-sm font-bold font-mono text-white">
+              <div className="grid grid-cols-3 border-y border-edge divide-x divide-edge bg-subtle">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Classified</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-ink">
                     {cls?.total_classified ?? 0}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Needs Review</span>
-                  <span className="text-sm font-bold font-mono text-amber-300">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Needs Review</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-status-warning">
                     {cls?.needs_review_count ?? 0}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Overridden</span>
-                  <span className="text-sm font-bold font-mono text-emerald-300">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Overridden</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-status-success">
                     {cls?.overridden_category_count ?? 0}
                   </span>
                 </div>
@@ -449,33 +453,33 @@ export function AnalyticsPage() {
                 items={classificationItems}
                 emptyMessage="No classification records in range."
               />
-            </Card>
+            </section>
 
-            <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <section className="min-w-0 bg-panel border border-edge rounded-lg p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">
-                    Workflow Status & Queue Workload
-                  </h3>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="text-sm font-semibold text-ink">
+                    Workflow Status &amp; Queue Workload
+                  </h2>
+                  <p className="text-xs text-ink-muted">
                     Active queue distribution and workflow lifecycle timing
                   </p>
                 </div>
-                <Badge variant="info" size="xs">
+                <Badge variant="info" size="xs" className="font-mono tabular-nums">
                   {wf?.total_in_workflows ?? 0} Routed
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Avg Wait in Review</span>
-                  <span className="text-sm font-bold font-mono text-white">
+              <div className="grid grid-cols-2 border-y border-edge divide-x divide-edge bg-subtle">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Avg Wait in Review</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-ink">
                     {formatDurationSeconds(wf?.avg_time_awaiting_review_seconds)}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Avg Completion Time</span>
-                  <span className="text-sm font-bold font-mono text-white">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Avg Completion Time</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-ink">
                     {formatDurationSeconds(wf?.avg_completion_time_seconds)}
                   </span>
                 </div>
@@ -487,79 +491,79 @@ export function AnalyticsPage() {
               />
 
               {workflowStatusItems.length > 0 && (
-                <div className="pt-3 border-t border-slate-800/70 flex flex-wrap gap-2">
+                <div className="pt-3 border-t border-edge flex flex-wrap gap-2">
                   {workflowStatusItems.map((st) => (
-                    <Badge key={st.label} variant="default" size="xs">
+                    <Badge key={st.label} variant="default" size="xs" className="font-mono tabular-nums">
                       {st.label}: {st.value}
                     </Badge>
                   ))}
                 </div>
               )}
-            </Card>
+            </section>
           </div>
 
           {/* Human Review Analytics & Bottlenecks */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="min-w-0 bg-panel border border-edge rounded-lg p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-white">
-                    Human-in-the-Loop Review Workload
-                  </h3>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="text-sm font-semibold text-ink">
+                    Human Review Workload
+                  </h2>
+                  <p className="text-xs text-ink-muted">
                     Field validations, edits, reviewer approvals, and common validation failures
                   </p>
                 </div>
-                <span className="text-[11px] font-mono text-slate-400">
+                <span className="text-xs font-mono tabular-nums text-ink-muted">
                   Avg review: {formatDurationSeconds(rev?.avg_review_completion_time_seconds)}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Fields Approved</span>
-                  <span className="text-sm font-bold font-mono text-emerald-300">
+              <div className="grid grid-cols-3 border-y border-edge divide-x divide-edge bg-subtle">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Fields Approved</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-status-success">
                     {rev?.fields_approved ?? 0}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Fields Edited</span>
-                  <span className="text-sm font-bold font-mono text-purple-300">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Fields Edited</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-purple-700 dark:text-purple-300">
                     {rev?.fields_edited ?? 0}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 block">Docs Approved / Rejected</span>
-                  <span className="text-sm font-bold font-mono text-white">
+                <div className="p-2.5">
+                  <span className="text-[11px] text-ink-muted block">Approved / Rejected</span>
+                  <span className="text-sm font-bold font-mono tabular-nums text-ink">
                     {rev?.documents_approved ?? 0} / {rev?.documents_rejected ?? 0}
                   </span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400">
+                <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted block">
                   Common Validation Failures
                 </span>
                 {!rev?.common_validation_failures || rev.common_validation_failures.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-3">
+                  <p className="text-xs text-ink-muted py-3">
                     No validation failures recorded in this period.
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-800/60 border border-slate-800 rounded-xl overflow-hidden">
+                  <div className="divide-y divide-edge border border-edge rounded-md overflow-hidden">
                     {rev.common_validation_failures.map((item, idx) => (
                       <div
                         key={`${item.field_name}-${idx}`}
-                        className="p-2.5 bg-surface-950/50 flex items-center justify-between gap-2 text-xs"
+                        className="p-2.5 bg-canvas flex items-center justify-between gap-2 text-xs min-w-0"
                       >
-                        <div className="min-w-0">
-                          <span className="font-mono font-semibold text-amber-300">
+                        <div className="min-w-0 flex-1">
+                          <span className="font-mono font-semibold text-status-warning">
                             {item.field_name}
                           </span>
-                          <p className="text-[11px] text-slate-400 truncate">
+                          <p className="text-xs text-ink-muted truncate">
                             {item.validation_message}
                           </p>
                         </div>
-                        <Badge variant="warning" size="xs">
+                        <Badge variant="warning" size="xs" className="font-mono tabular-nums">
                           {item.failure_count}
                         </Badge>
                       </div>
@@ -567,42 +571,46 @@ export function AnalyticsPage() {
                   </div>
                 )}
               </div>
-            </Card>
+            </section>
 
-            <Card className="p-5 space-y-4">
-              <div className="border-b border-slate-800 pb-3">
-                <h3 className="text-sm font-semibold text-white">Workflow Queue Bottlenecks</h3>
-                <p className="text-xs text-slate-400">
+            <section className="min-w-0 bg-panel border border-edge rounded-lg p-5 space-y-4">
+              <div className="border-b border-edge pb-3">
+                <h2 className="text-sm font-semibold text-ink">Workflow Queue Bottlenecks</h2>
+                <p className="text-xs text-ink-muted">
                   Queues holding pending, awaiting-review, or failed documents
                 </p>
               </div>
 
               {!wf?.bottlenecks || wf.bottlenecks.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-400 space-y-1">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
-                  <p className="font-semibold text-slate-300">No workflow bottlenecks detected</p>
+                <div className="py-10 text-center text-xs text-ink-muted space-y-1">
+                  <CheckCircle2 className="w-6 h-6 text-status-success mx-auto" aria-hidden="true" />
+                  <p className="font-semibold text-ink">No workflow bottlenecks detected</p>
                   <p>No queues currently have waiting or failed workflows.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-slate-800 rounded-xl">
+                <div className="overflow-x-auto border-y border-edge">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-800 bg-surface-950/60 text-slate-400 uppercase text-[10px]">
-                        <th className="py-2.5 px-3">Queue</th>
-                        <th className="py-2.5 px-3">Waiting</th>
-                        <th className="py-2.5 px-3">Review</th>
-                        <th className="py-2.5 px-3">Failed</th>
-                        <th className="py-2.5 px-3">Avg Age</th>
+                      <tr className="border-b border-edge bg-subtle text-ink-muted uppercase tracking-wider text-[11px]">
+                        <th className="py-2.5 px-3 font-semibold">Queue</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Waiting</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Review</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Failed</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Avg Age</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-edge">
                       {wf.bottlenecks.map((b) => (
-                        <tr key={b.queue_name} className="bg-surface-950/30">
-                          <td className="py-2.5 px-3 font-medium text-slate-200">{b.queue_name}</td>
-                          <td className="py-2.5 px-3 font-mono text-white">{b.waiting_count}</td>
-                          <td className="py-2.5 px-3 font-mono text-amber-300">{b.awaiting_review_count}</td>
-                          <td className="py-2.5 px-3 font-mono text-rose-300">{b.failed_count}</td>
-                          <td className="py-2.5 px-3 font-mono text-slate-400">
+                        <tr key={b.queue_name} className="bg-panel">
+                          <td className="py-2.5 px-3 font-medium text-ink">{b.queue_name}</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-right text-ink">{b.waiting_count}</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-right text-status-warning">
+                            {b.awaiting_review_count}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-right text-status-danger">
+                            {b.failed_count}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums text-right text-ink-muted">
                             {formatDurationSeconds(b.avg_age_seconds)}
                           </td>
                         </tr>
@@ -611,49 +619,56 @@ export function AnalyticsPage() {
                   </table>
                 </div>
               )}
-            </Card>
+            </section>
           </div>
 
-          {/* Structured Data Export Audit History (Phase 16) */}
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          {/* Structured Data Export Audit History */}
+          <section className="min-w-0 bg-panel border border-edge rounded-lg p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-white">Structured Data Export History</h3>
-                <p className="text-xs text-slate-400">
-                  Metadata audit log of recent CSV, JSON, and Excel (.xlsx) extraction exports (no document content stored)
+                <h2 className="text-sm font-semibold text-ink">Structured Data Export History</h2>
+                <p className="text-xs text-ink-muted">
+                  Audit log of recent CSV, JSON, and Excel (.xlsx) extraction exports (no document content stored)
                 </p>
               </div>
-              <Button size="xs" variant="outline" onClick={loadAnalytics} leftIcon={<RefreshCw className="w-3 h-3" />}>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={loadAnalytics}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              >
                 Refresh
               </Button>
             </div>
 
             {exportHistory.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4 text-center">
+              <p className="text-xs text-ink-muted py-4 text-center">
                 No structured data exports recorded yet. Export documents from the Repository or Document Workspace.
               </p>
             ) : (
-              <div className="overflow-x-auto border border-slate-800 rounded-xl">
+              <div className="overflow-x-auto border border-edge rounded-md">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-surface-950/60 text-slate-400 uppercase text-[10px]">
-                      <th className="py-2.5 px-3">ID</th>
-                      <th className="py-2.5 px-3">Format</th>
-                      <th className="py-2.5 px-3">Scope</th>
-                      <th className="py-2.5 px-3">Docs / Records</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3">Filename</th>
-                      <th className="py-2.5 px-3">Timestamp</th>
+                    <tr className="border-b border-edge bg-subtle text-ink-muted uppercase tracking-wider text-[11px]">
+                      <th className="py-2.5 px-3 font-semibold">ID</th>
+                      <th className="py-2.5 px-3 font-semibold">Format</th>
+                      <th className="py-2.5 px-3 font-semibold">Scope</th>
+                      <th className="py-2.5 px-3 font-semibold">Docs / Records</th>
+                      <th className="py-2.5 px-3 font-semibold">Status</th>
+                      <th className="py-2.5 px-3 font-semibold">Filename</th>
+                      <th className="py-2.5 px-3 font-semibold">Timestamp</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-edge">
                     {exportHistory.map((item) => (
-                      <tr key={item.id} className="bg-surface-950/30">
-                        <td className="py-2.5 px-3 font-mono text-slate-400">#{item.id}</td>
-                        <td className="py-2.5 px-3 uppercase font-mono text-brand-300">{item.export_format}</td>
-                        <td className="py-2.5 px-3 capitalize text-slate-200">{item.export_scope}</td>
-                        <td className="py-2.5 px-3 font-mono text-white">
-                          {item.exported_documents}/{item.requested_documents} docs • {item.exported_records} rec
+                      <tr key={item.id} className="bg-panel">
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-ink-muted">#{item.id}</td>
+                        <td className="py-2.5 px-3 uppercase font-mono text-accent-secondary font-medium">
+                          {item.export_format}
+                        </td>
+                        <td className="py-2.5 px-3 capitalize text-ink-secondary">{item.export_scope}</td>
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-ink">
+                          {item.exported_documents}/{item.requested_documents} docs · {item.exported_records} rec
                         </td>
                         <td className="py-2.5 px-3">
                           <Badge
@@ -661,18 +676,18 @@ export function AnalyticsPage() {
                               item.status === 'completed'
                                 ? 'success'
                                 : item.status === 'failed'
-                                ? 'danger'
-                                : 'warning'
+                                  ? 'danger'
+                                  : 'warning'
                             }
                             size="xs"
                           >
                             {item.status}
                           </Badge>
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-[11px] text-slate-400 truncate max-w-[200px]">
+                        <td className="py-2.5 px-3 font-mono text-xs text-ink-muted truncate max-w-[220px]">
                           {item.download_filename || item.failure_reason || 'N/A'}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
+                        <td className="py-2.5 px-3 font-mono tabular-nums text-ink-muted whitespace-nowrap">
                           {item.created_at ? new Date(item.created_at).toLocaleString() : ''}
                         </td>
                       </tr>
@@ -681,7 +696,7 @@ export function AnalyticsPage() {
                 </table>
               </div>
             )}
-          </Card>
+          </section>
         </>
       )}
     </div>

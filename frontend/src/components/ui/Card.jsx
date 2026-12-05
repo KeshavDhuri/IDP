@@ -7,8 +7,8 @@ export function Card({ children, className = '', hover = false, ...props }) {
     <div
       className={twMerge(
         clsx(
-          'bg-surface-900/90 border border-slate-800/80 rounded-xl p-5 shadow-sm text-slate-100',
-          hover && 'transition-all duration-200 hover:border-slate-700/80 hover:bg-surface-850/90',
+          'bg-panel border border-edge rounded-lg p-5 text-ink',
+          hover && 'transition-colors duration-150 hover:border-edge-strong hover:bg-subtle',
           className
         )
       )}
@@ -24,11 +24,11 @@ export function CardHeader({ children, className = '' }) {
 }
 
 export function CardTitle({ children, className = '' }) {
-  return <h3 className={twMerge(clsx('text-base font-semibold text-white tracking-tight', className))}>{children}</h3>;
+  return <h3 className={twMerge(clsx('text-sm font-semibold text-ink tracking-tight', className))}>{children}</h3>;
 }
 
 export function CardDescription({ children, className = '' }) {
-  return <p className={twMerge(clsx('text-xs text-slate-400', className))}>{children}</p>;
+  return <p className={twMerge(clsx('text-xs text-ink-muted', className))}>{children}</p>;
 }
 
 export function CardContent({ children, className = '' }) {
@@ -36,5 +36,5 @@ export function CardContent({ children, className = '' }) {
 }
 
 export function CardFooter({ children, className = '' }) {
-  return <div className={twMerge(clsx('flex items-center pt-4 border-t border-slate-800/70', className))}>{children}</div>;
+  return <div className={twMerge(clsx('flex items-center pt-4 border-t border-edge', className))}>{children}</div>;
 }

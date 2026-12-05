@@ -70,7 +70,9 @@ Desktop.ini
 .DS_Store
 
 # Local AI development tools
+.agent/
 .agents/
+.impeccable/
 skills-lock.json
 
 # Generated evaluation datasets

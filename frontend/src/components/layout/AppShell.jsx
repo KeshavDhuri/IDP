@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { systemApi } from '../../services/api';
 
 export function AppShell() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [backendHealthy, setBackendHealthy] = useState(false);
+  const menuButtonRef = useRef(null);
 
   // Poll backend health status
   useEffect(() => {
@@ -17,7 +18,7 @@ export function AppShell() {
         if (isMounted) {
           setBackendHealthy(data.status === 'healthy' || data.database_connected === true);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setBackendHealthy(false);
         }
@@ -33,24 +34,26 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-surface-950 text-slate-100 flex flex-col">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-canvas text-ink flex flex-col">
+      {/* Responsive Mobile Navigation Drawer (<lg) */}
       <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        backendHealthy={backendHealthy}
+        returnFocusRef={menuButtonRef}
+      />
+
+      {/* Compact Horizontal Navigation Bar */}
+      <Topbar
+        onOpenSidebar={() => setDrawerOpen(true)}
+        menuButtonRef={menuButtonRef}
         backendHealthy={backendHealthy}
       />
 
-      {/* Main Content Area */}
-      <div className="lg:pl-64 flex flex-col flex-1 min-h-screen">
-        <Topbar
-          onOpenSidebar={() => setSidebarOpen(true)}
-          backendHealthy={backendHealthy}
-        />
-        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-          <Outlet />
-        </main>
-      </div>
+      {/* Full-width Workspace Content */}
+      <main className="flex-1 px-4 py-5 md:px-6 lg:px-8 max-w-[1440px] w-full mx-auto space-y-6">
+        <Outlet />
+      </main>
     </div>
   );
 }

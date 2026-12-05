@@ -430,12 +430,14 @@ export function DocumentsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-edge">
         <div>
-          <h2 className="text-lg font-bold text-white tracking-tight">Document Repository</h2>
-          <p className="text-xs text-slate-400">
-            Search metadata, OCR text, and extracted fields, manage archives, and run bulk pipeline actions.
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            Document Repository
+          </h1>
+          <p className="text-xs text-ink-muted mt-1">
+            Search metadata, OCR text, and extracted fields; manage archives and bulk pipeline actions.
           </p>
         </div>
       </div>
@@ -525,10 +527,10 @@ export function DocumentsPage() {
         description="This action permanently deletes the document, extracted fields, workflows, job history, and stored file."
         maxWidth="max-w-md"
       >
-        <div className="space-y-4 text-xs text-slate-300">
+        <div className="space-y-4 text-xs text-ink-secondary">
           <p>
             Are you sure you want to permanently delete{' '}
-            <strong className="text-white">
+            <strong className="text-ink">
               {deleteTarget?.effective_name || deleteTarget?.display_name || deleteTarget?.filename}
             </strong>{' '}
             (#{deleteTarget?.id})? This cannot be undone.
@@ -539,10 +541,9 @@ export function DocumentsPage() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="danger"
               isLoading={mutatingDocId === deleteTarget?.id}
               onClick={handleConfirmDeleteSingle}
-              className="border-rose-500/50 text-rose-300 hover:bg-rose-500/15"
             >
               Confirm Permanent Delete
             </Button>
@@ -558,9 +559,9 @@ export function DocumentsPage() {
         description="This permanently removes selected documents, extracted data, workflows, and stored files."
         maxWidth="max-w-md"
       >
-        <div className="space-y-4 text-xs text-slate-300">
+        <div className="space-y-4 text-xs text-ink-secondary">
           <p>
-            You have selected <strong className="text-white">{selectedIds.length} document(s)</strong>{' '}
+            You have selected <strong className="text-ink">{selectedIds.length} document(s)</strong>{' '}
             for permanent deletion. Documents with active background jobs will be skipped safely.
           </p>
           <div className="flex justify-end gap-2">
@@ -569,10 +570,9 @@ export function DocumentsPage() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="danger"
               isLoading={isBulkLoading}
               onClick={() => executeBulkRequest('delete', { confirm_delete: true })}
-              className="border-rose-500/50 text-rose-300 hover:bg-rose-500/15"
             >
               Delete {selectedIds.length} Selected
             </Button>

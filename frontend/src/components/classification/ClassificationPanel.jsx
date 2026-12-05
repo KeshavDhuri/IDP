@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Sparkles,
+  Tags,
   AlertTriangle,
   ShieldCheck,
   CheckCircle2,
@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Info,
 } from 'lucide-react';
-import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ConfidenceIndicator } from '../extraction/ConfidenceIndicator';
@@ -88,19 +87,19 @@ export function ClassificationPanel({
       );
     }
     return (
-      <Badge variant="brand" size="xs" dot>
+      <Badge variant="info" size="xs" dot>
         Auto-Classified
       </Badge>
     );
   };
 
   return (
-    <Card className="p-0 overflow-hidden space-y-0">
+    <section className="bg-panel border border-edge rounded-lg overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-800 bg-surface-900 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3 border-b border-edge bg-subtle flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Sparkles className="w-4 h-4 text-brand-400" />
-          <h3 className="text-sm font-semibold text-white">Document Classification & Routing</h3>
+          <Tags className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-ink">Document Classification &amp; Routing</h2>
           {getClassificationStatusBadge()}
         </div>
 
@@ -125,18 +124,18 @@ export function ClassificationPanel({
       </div>
 
       {/* Body */}
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-3.5">
         {!canClassify ? (
-          <div className="p-3 rounded-xl bg-surface-950/60 border border-slate-800 text-xs text-slate-400 flex items-center gap-2.5">
-            <Info className="w-4 h-4 text-slate-400 shrink-0" />
+          <div className="p-3 rounded-md bg-subtle border border-edge text-xs text-ink-muted flex items-center gap-2.5">
+            <Info className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
             <span>Run the OCR & Text Extraction pipeline first before classifying this document.</span>
           </div>
         ) : !hasClassification ? (
-          <div className="p-4 rounded-xl bg-surface-950/60 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <p className="text-xs font-semibold text-white">Document awaiting classification</p>
-              <p className="text-[11px] text-slate-400">
-                Analyze extracted text and structured entities to determine the document category and confidence score.
+          <div className="p-3.5 rounded-md bg-subtle border border-edge flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-ink">Document awaiting classification</p>
+              <p className="text-[11px] text-ink-muted">
+                Analyze extracted text and structured entities to determine category and confidence score.
               </p>
             </div>
             <Button
@@ -144,33 +143,33 @@ export function ClassificationPanel({
               variant="primary"
               isLoading={isClassifying}
               onClick={() => onClassify && onClassify(false)}
-              leftIcon={<Sparkles className="w-3.5 h-3.5" />}
+              leftIcon={<Tags className="w-3.5 h-3.5" />}
             >
               Run Classifier
             </Button>
           </div>
         ) : (
           <>
-            {/* Top Summary Row */}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl bg-surface-950/70 border border-slate-800/80">
+            {/* Category vs Confidence Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-4 py-2.5 border-y border-edge">
               <div className="space-y-1">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400 block">
+                <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted block">
                   Active Document Category
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <DocumentTypeBadge documentType={classification.document_type} size="sm" />
                   {classification.predicted_document_type &&
                     classification.predicted_document_type !== classification.document_type && (
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        (Machine predicted: {getCategoryMeta(classification.predicted_document_type).label})
+                      <span className="text-[11px] text-ink-muted font-mono">
+                        (Predicted: {getCategoryMeta(classification.predicted_document_type).label})
                       </span>
                     )}
                 </div>
               </div>
 
-              <div className="space-y-1 text-right">
-                <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400 block">
-                  Evidence Confidence
+              <div className="space-y-1 sm:text-right">
+                <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted block">
+                  Classification Confidence
                 </span>
                 <ConfidenceIndicator score={classification.confidence_score} />
               </div>
@@ -178,14 +177,14 @@ export function ClassificationPanel({
 
             {/* Low-Confidence Review Warning */}
             {needsReview && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="p-3 rounded-md bg-status-warning-bg border border-status-warning/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-status-warning shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="space-y-0.5">
-                    <p className="text-xs font-semibold text-amber-300">
+                    <p className="text-xs font-semibold text-status-warning">
                       Low-Confidence Classification — Human Review Required
                     </p>
-                    <p className="text-[11px] text-amber-200/80">
+                    <p className="text-[11px] text-ink-secondary">
                       Confidence is below the verification threshold. Confirm the predicted category or override it below.
                     </p>
                   </div>
@@ -195,7 +194,7 @@ export function ClassificationPanel({
                   variant="outline"
                   isLoading={isReviewing}
                   onClick={handleConfirmClassification}
-                  leftIcon={<ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />}
+                  leftIcon={<ShieldCheck className="w-3.5 h-3.5 text-status-success" />}
                 >
                   Confirm Category
                 </Button>
@@ -204,8 +203,8 @@ export function ClassificationPanel({
 
             {/* Manual Review Preserved Indicator */}
             {isManuallyReviewed && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs text-emerald-300">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="p-3 rounded-md bg-status-success-bg border border-status-success/30 flex items-center gap-2.5 text-xs text-status-success">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>
                   Classification manually verified
                   {classification.reviewed_at
@@ -217,13 +216,13 @@ export function ClassificationPanel({
             )}
 
             {/* Explainability: Reason + Matched Keywords */}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {classification.classification_reason && (
-                <div className="p-3 rounded-xl bg-surface-950/60 border border-slate-800/80 space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400">
+                <div className="py-2 border-b border-edge space-y-1">
+                  <span className="text-xs uppercase tracking-wider font-mono text-ink-muted block">
                     Classification Rationale
                   </span>
-                  <p className="text-xs text-slate-200 leading-relaxed">
+                  <p className="text-xs text-ink-secondary leading-relaxed">
                     {classification.classification_reason}
                   </p>
                 </div>
@@ -231,13 +230,13 @@ export function ClassificationPanel({
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-wider font-mono text-slate-400 flex items-center gap-1.5">
-                    <Tag className="w-3 h-3 text-brand-400" />
+                  <span className="text-[11px] uppercase tracking-wider font-mono text-ink-muted flex items-center gap-1.5">
+                    <Tag className="w-3 h-3 text-accent" aria-hidden="true" />
                     Matched Evidence Signals ({classification.matched_keywords?.length || 0})
                   </span>
                   {classification.processing_time_ms !== null &&
                     classification.processing_time_ms !== undefined && (
-                      <span className="text-[10px] font-mono text-slate-400">
+                      <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                         {classification.processing_time_ms} ms
                       </span>
                     )}
@@ -248,14 +247,14 @@ export function ClassificationPanel({
                     {classification.matched_keywords.map((kw, idx) => (
                       <span
                         key={`${kw}-${idx}`}
-                        className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-surface-850 border border-slate-700/80 text-slate-300"
+                        className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-subtle border border-edge text-ink-secondary"
                       >
                         {kw}
                       </span>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-400 italic">
+                  <p className="text-[11px] text-ink-muted italic">
                     No category-specific keywords or structural patterns matched.
                   </p>
                 )}
@@ -263,11 +262,11 @@ export function ClassificationPanel({
             </div>
 
             {/* Human Oversight / Manual Override Control */}
-            <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 flex-1">
+            <div className="pt-3 border-t border-edge flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
                 <label
                   htmlFor="manual-category-select"
-                  className="text-[11px] text-slate-400 shrink-0"
+                  className="text-xs text-ink-secondary shrink-0 font-medium"
                 >
                   Human Oversight:
                 </label>
@@ -275,7 +274,7 @@ export function ClassificationPanel({
                   id="manual-category-select"
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
-                  className="bg-surface-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500 flex-1 max-w-xs"
+                  className="bg-panel border border-edge-strong/70 rounded-md px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-accent-secondary flex-1 min-w-0 max-w-xs"
                 >
                   {DOCUMENT_CATEGORIES.map((cat) => (
                     <option key={cat.value} value={cat.value}>
@@ -289,7 +288,7 @@ export function ClassificationPanel({
                 variant="outline"
                 isLoading={isReviewing}
                 onClick={handleOverrideClassification}
-                leftIcon={<ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />}
+                leftIcon={<ShieldCheck className="w-3.5 h-3.5 text-status-success" />}
               >
                 {selectedType === classification.document_type ? 'Verify Category' : 'Override & Verify'}
               </Button>
@@ -297,7 +296,7 @@ export function ClassificationPanel({
           </>
         )}
       </div>
-    </Card>
+    </section>
   );
 }
 

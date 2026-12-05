@@ -49,7 +49,7 @@ export function WorkflowStatusBadge({ status, size = 'xs', showIcon = true }) {
 
 export function WorkflowQueueBadge({ queue, size = 'xs' }) {
   if (!queue) {
-    return <span className="text-[10px] font-mono text-slate-500">Unassigned</span>;
+    return <span className="text-[11px] font-mono text-ink-muted">Unassigned</span>;
   }
 
   const isReviewQueue =

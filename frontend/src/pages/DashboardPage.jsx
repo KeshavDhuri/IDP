@@ -3,37 +3,27 @@ import { Link } from 'react-router-dom';
 import {
   Files,
   FileCheck,
-  Clock,
-  Zap,
   UploadCloud,
   ArrowRight,
-  Sparkles,
-  Server,
-  Database,
-  Layers,
-  AlertTriangle,
   Tags,
   GitBranch,
-  CheckCircle2,
-  XCircle,
   BarChart3,
   ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { documentsApi, workflowsApi, analyticsApi, jobsApi } from '../services/api';
 import { MetricCard } from '../components/dashboard/MetricCard';
 import { RecentDocuments } from '../components/dashboard/RecentDocuments';
 import { ProcessingActivity } from '../components/dashboard/ProcessingActivity';
 import { UploadDropzone } from '../components/documents/UploadDropzone';
-import { DocumentTypeBadge, DOCUMENT_CATEGORIES } from '../components/classification/DocumentTypeBadge';
-import { WorkflowQueueBadge } from '../components/workflows/WorkflowBadge';
+import { getCategoryMeta, DOCUMENT_CATEGORIES } from '../components/classification/DocumentTypeBadge';
 import { TrendBarChart } from '../components/analytics/AnalyticsCharts';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { AnimatedList } from '../components/ui/AnimatedList';
 
 export function DashboardPage() {
-  const { user } = useAuth();
   const [documents, setDocuments] = useState([]);
   const [totalDocuments, setTotalDocuments] = useState(0);
   const [workflowSummary, setWorkflowSummary] = useState(null);
@@ -69,7 +59,6 @@ export function DashboardPage() {
     fetchDocuments();
   }, []);
 
-  // Compute metrics from actual data
   const totalCount = totalDocuments;
   const completedCount = documents.filter((d) => d.status === 'completed').length;
   const pendingCount = documents.filter((d) => d.status === 'uploaded' || d.status === 'processing').length;
@@ -82,41 +71,40 @@ export function DashboardPage() {
     count: documents.filter((d) => (d.document_type || 'unknown') === cat.value).length,
   })).filter((item) => item.count > 0);
 
+  const successRate = analyticsOverview?.processing?.success_rate;
+  const avgTimeMs = analyticsOverview?.processing?.avg_processing_time_ms;
+
   return (
-    <div className="space-y-6">
-      {/* Welcome Hero Banner */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-surface-900 via-surface-850 to-surface-900 border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs bg-brand-500/10 text-brand-300 font-semibold px-2.5 py-0.5 rounded-full border border-brand-500/30 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-brand-400" />
-              IDP Engine Online
-            </span>
-          </div>
-          <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-            Welcome back, {user?.full_name || 'Document Specialist'}
-          </h2>
-          <p className="text-xs text-slate-400 max-w-xl">
-            High-throughput deterministic document extraction, OCR fallback, and structured field intelligence.
+    <div className="space-y-5">
+      {/* Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-edge">
+        <div>
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            Extraction Overview
+          </h1>
+          <p className="text-xs text-ink-muted mt-1">
+            Repository totals, 30-day processing trends, and human review queue distribution
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/documents">
+            <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+              Open Repository
+            </Button>
+          </Link>
           <Link to="/upload">
             <Button variant="primary" size="sm" leftIcon={<UploadCloud className="w-4 h-4" />}>
               Upload Document
             </Button>
           </Link>
-          <Link to="/documents">
-            <Button variant="outline" size="sm" rightIcon={<ArrowRight className="w-4 h-4" />}>
-              View All Files
-            </Button>
-          </Link>
         </div>
       </div>
 
-      {/* KPI Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Integrated 4-Cell KPI Ledger (2x2 on mobile, 4-across on desktop) */}
+      <section
+        aria-label="Key operational metrics"
+        className="bg-panel border border-edge rounded-lg overflow-hidden grid grid-cols-2 lg:grid-cols-4 [&>*]:border-edge [&>*:nth-child(odd)]:border-r lg:[&>*]:border-r lg:[&>*:last-child]:border-r-0 [&>*:nth-child(-n+2)]:border-b lg:[&>*]:border-b-0"
+      >
         <MetricCard
           title="Total Documents"
           value={totalCount}
@@ -126,23 +114,17 @@ export function DashboardPage() {
         />
         <MetricCard
           title="Processing Success"
-          value={
-            analyticsOverview?.processing?.success_rate !== null &&
-            analyticsOverview?.processing?.success_rate !== undefined
-              ? `${analyticsOverview.processing.success_rate}%`
-              : `${completedCount}`
-          }
+          value={successRate !== null && successRate !== undefined ? `${successRate}%` : completedCount}
           subtitle={
-            analyticsOverview?.processing?.avg_processing_time_ms !== null &&
-            analyticsOverview?.processing?.avg_processing_time_ms !== undefined
-              ? `Avg ${analyticsOverview.processing.avg_processing_time_ms} ms`
-              : 'OCR & Text Extracted'
+            avgTimeMs !== null && avgTimeMs !== undefined
+              ? `Avg ${avgTimeMs} ms latency`
+              : 'OCR & text extracted'
           }
           icon={FileCheck}
           variant="emerald"
         />
         <MetricCard
-          title="Human Review Load"
+          title="Awaiting Review"
           value={analyticsOverview?.reviews?.documents_awaiting_review ?? pendingCount}
           subtitle={`${analyticsOverview?.reviews?.fields_requiring_review ?? 0} fields flagged`}
           icon={ShieldCheck}
@@ -153,28 +135,24 @@ export function DashboardPage() {
           value={analyticsOverview?.classification?.total_classified ?? classifiedCount}
           subtitle={
             reviewNeededCount > 0
-              ? `${reviewNeededCount} flagged for review`
+              ? `${reviewNeededCount} low-confidence review`
               : `${completedCount} OCR processed`
           }
           icon={Tags}
           variant="purple"
         />
-      </div>
+      </section>
 
-      {/* Recent Processing Trends & Review Snapshot */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="p-4 space-y-3 lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-brand-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Recent Processing Trends (30d)
-                </h3>
+      {/* Processing Trends + Review & Queue Workload */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <Card className="p-0 overflow-hidden lg:col-span-2 flex flex-col">
+          <div className="px-4 py-3 border-b border-edge bg-subtle flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <BarChart3 className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+              <div>
+                <h2 className="text-sm font-semibold text-ink">Recent Processing Trends (30d)</h2>
+                <p className="text-xs text-ink-muted">Daily uploads, completions, and failures</p>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Daily processing completions vs failures across your document pipeline
-              </p>
             </div>
             <Link to="/analytics">
               <Button size="xs" variant="outline" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
@@ -182,205 +160,167 @@ export function DashboardPage() {
               </Button>
             </Link>
           </div>
-          <TrendBarChart
-            data={recentTrends}
-            series={[
-              { key: 'uploads', label: 'Uploads', color: '#6366f1' },
-              { key: 'processing_completed', label: 'Completed', color: '#10b981' },
-              { key: 'processing_failed', label: 'Failed', color: '#f43f5e' },
-            ]}
-          />
-        </Card>
 
-        <Card className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Human Review Workload
-            </h3>
-            <Link to="/analytics">
-              <Button size="xs" variant="ghost">Details</Button>
+          <div className="p-4 flex-1">
+            <TrendBarChart
+              data={recentTrends}
+              series={[
+                { key: 'uploads', label: 'Uploads', color: 'var(--accent-primary)' },
+                { key: 'processing_completed', label: 'Completed', color: 'var(--status-success)' },
+                { key: 'processing_failed', label: 'Failed', color: 'var(--status-danger)' },
+              ]}
+            />
+          </div>
+
+          {/* Pipeline Job Status Strip */}
+          <div className="px-4 py-2.5 border-t border-edge bg-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
+              <span className="font-sans text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Pipeline Jobs:
+              </span>
+              <span className="text-ink-secondary">
+                Queued <strong className="text-ink">{jobsSummary?.status_counts?.queued ?? 0}</strong>
+              </span>
+              <span className="text-status-info">
+                Running <strong>{jobsSummary?.status_counts?.running ?? 0}</strong>
+              </span>
+              <span className="text-status-warning">
+                Retrying <strong>{jobsSummary?.status_counts?.retry_scheduled ?? 0}</strong>
+              </span>
+              <span className="text-status-success">
+                Succeeded <strong>{jobsSummary?.status_counts?.succeeded ?? 0}</strong>
+              </span>
+              <span className="text-status-danger">
+                Failed <strong>{jobsSummary?.status_counts?.failed ?? 0}</strong>
+              </span>
+            </div>
+            <Link to="/processing">
+              <Button size="xs" variant="ghost" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                View Queue
+              </Button>
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Docs Awaiting Review</span>
-              <span className="text-base font-bold font-mono text-amber-300">
-                {analyticsOverview?.reviews?.documents_awaiting_review ?? 0}
+        </Card>
+
+        {/* Review & Queue Workload */}
+        <Card className="p-0 overflow-hidden flex flex-col">
+          <div className="px-4 py-3 border-b border-edge bg-subtle flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <GitBranch className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+              <div>
+                <h2 className="text-sm font-semibold text-ink">Review &amp; Queue Workload</h2>
+                <p className="text-xs text-ink-muted">
+                  Workflows: <span className="font-mono tabular-nums">{workflowSummary?.total_workflows ?? 0}</span> routed
+                </p>
+              </div>
+            </div>
+            <Link to="/processing">
+              <Button size="xs" variant="outline">Queues</Button>
+            </Link>
+          </div>
+
+          {/* Workflow Summary Row */}
+          <div className="grid grid-cols-4 divide-x divide-edge border-b border-edge text-center">
+            <div className="py-2.5 px-2">
+              <span className="text-[11px] text-ink-muted block">Pending</span>
+              <span className="text-sm font-bold font-mono tabular-nums text-ink">
+                {workflowSummary?.status_counts?.pending ?? 0}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Fields Flagged</span>
-              <span className="text-base font-bold font-mono text-white">
-                {analyticsOverview?.reviews?.fields_requiring_review ?? 0}
+            <div className="py-2.5 px-2">
+              <span className="text-[11px] text-status-warning block">Review</span>
+              <span className="text-sm font-bold font-mono tabular-nums text-status-warning">
+                {workflowSummary?.status_counts?.awaiting_review ?? 0}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Docs Approved</span>
-              <span className="text-base font-bold font-mono text-emerald-300">
+            <div className="py-2.5 px-2">
+              <span className="text-[11px] text-status-success block">Approved</span>
+              <span className="text-sm font-bold font-mono tabular-nums text-status-success">
                 {analyticsOverview?.reviews?.documents_approved ?? 0}
               </span>
             </div>
-            <div className="p-2.5 rounded-lg bg-surface-950/70 border border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Docs Rejected</span>
-              <span className="text-base font-bold font-mono text-rose-300">
-                {analyticsOverview?.reviews?.documents_rejected ?? 0}
+            <div className="py-2.5 px-2">
+              <span className="text-[11px] text-status-danger block">Failed</span>
+              <span className="text-sm font-bold font-mono tabular-nums text-status-danger">
+                {workflowSummary?.status_counts?.failed ?? 0}
               </span>
             </div>
+          </div>
+
+          {/* Active Queues List */}
+          <div className="flex-1">
+            {!workflowSummary || !workflowSummary.queues || workflowSummary.queues.length === 0 ? (
+              <div className="p-6 text-center text-xs text-ink-muted">
+                No documents routed into active queues yet.
+              </div>
+            ) : (
+              <AnimatedList
+                items={workflowSummary.queues.slice(0, 6)}
+                keyExtractor={(q) => q.queue_name}
+                renderItem={(q) => (
+                  <Link
+                    to={`/documents?assigned_queue=${encodeURIComponent(q.queue_name)}`}
+                    className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-subtle transition-colors duration-150"
+                  >
+                    <span className="font-medium text-ink truncate">{q.queue_name}</span>
+                    <Badge variant={q.queue_name.includes('Review') || q.queue_name.includes('Verification') ? 'warning' : 'default'} size="xs">
+                      <span className="font-mono tabular-nums">{q.count}</span>
+                    </Badge>
+                  </Link>
+                )}
+              />
+            )}
           </div>
         </Card>
       </div>
 
-      {/* Workflow Automation & Queue Distribution */}
-      <Card className="p-4 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <GitBranch className="w-4 h-4 text-brand-400" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Workflow Automation & Queue Distribution
-              </h3>
+      {/* Classification Breakdown + Quick Upload */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <Card className="p-4 lg:col-span-2 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">Classification Distribution</h2>
+              <p className="text-xs text-ink-muted">Categorized documents across active repository</p>
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Live routing states and queue workloads across automated document pipelines
-            </p>
-          </div>
-          <Link to="/processing">
-            <Button size="xs" variant="outline" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-              Open Workflow Queues
-            </Button>
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="p-3 rounded-xl bg-surface-950/70 border border-slate-800/80">
-            <p className="text-[11px] text-slate-400">In Workflows</p>
-            <p className="text-lg font-bold font-mono text-white mt-0.5">
-              {workflowSummary?.total_workflows ?? 0}
-            </p>
-          </div>
-          <div className="p-3 rounded-xl bg-surface-950/70 border border-slate-800/80">
-            <p className="text-[11px] text-slate-400">Pending</p>
-            <p className="text-lg font-bold font-mono text-slate-200 mt-0.5">
-              {workflowSummary?.status_counts?.pending ?? 0}
-            </p>
-          </div>
-          <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
-            <p className="text-[11px] text-amber-300">Awaiting Review</p>
-            <p className="text-lg font-bold font-mono text-white mt-0.5">
-              {workflowSummary?.status_counts?.awaiting_review ?? 0}
-            </p>
-          </div>
-          <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20">
-            <p className="text-[11px] text-emerald-300">Completed</p>
-            <p className="text-lg font-bold font-mono text-white mt-0.5">
-              {workflowSummary?.status_counts?.completed ?? 0}
-            </p>
-          </div>
-          <div className="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20">
-            <p className="text-[11px] text-rose-300">Failed</p>
-            <p className="text-lg font-bold font-mono text-white mt-0.5">
-              {workflowSummary?.status_counts?.failed ?? 0}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/60">
-          <span className="text-[11px] text-slate-400 mr-1">Active Queues:</span>
-          {!workflowSummary || workflowSummary.queues.length === 0 ? (
-            <span className="text-xs text-slate-400">No documents routed into queues yet</span>
-          ) : (
-            workflowSummary.queues.map((q) => (
-              <div
-                key={q.queue_name}
-                className="flex items-center gap-1.5 bg-surface-950/70 border border-slate-800 rounded-lg px-2 py-1"
-              >
-                <WorkflowQueueBadge queue={q.queue_name} size="xs" />
-                <span className="text-xs font-mono font-semibold text-white">{q.count}</span>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Background Processing Job Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/60">
-          <div className="flex flex-wrap items-center gap-3 text-[11px]">
-            <span className="font-bold uppercase tracking-wider text-slate-400">Pipeline Jobs:</span>
-            <span className="font-mono text-slate-300">
-              Queued: <strong className="text-white">{jobsSummary?.status_counts?.queued ?? 0}</strong>
-            </span>
-            <span className="font-mono text-sky-300">
-              Running: <strong>{jobsSummary?.status_counts?.running ?? 0}</strong>
-            </span>
-            <span className="font-mono text-amber-300">
-              Retrying: <strong>{jobsSummary?.status_counts?.retry_scheduled ?? 0}</strong>
-            </span>
-            <span className="font-mono text-emerald-300">
-              Succeeded: <strong>{jobsSummary?.status_counts?.succeeded ?? 0}</strong>
-            </span>
-            <span className="font-mono text-rose-300">
-              Failed: <strong>{jobsSummary?.status_counts?.failed ?? 0}</strong>
-            </span>
-            <span className="font-mono text-slate-400">
-              Cancelled: <strong>{jobsSummary?.status_counts?.cancelled ?? 0}</strong>
-            </span>
-          </div>
-          <Link to="/processing">
-            <Button size="xs" variant="ghost" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-              View Jobs
-            </Button>
-          </Link>
-        </div>
-      </Card>
-
-      {/* Classification Routing Summary */}
-      <Card className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Classification & Routing Summary
-            </h3>
             {reviewNeededCount > 0 && (
-              <Badge variant="warning" size="xs" dot>
-                <AlertTriangle className="w-3 h-3" />
-                {reviewNeededCount} Low-Confidence Review
+              <Badge variant="warning" size="xs">
+                <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>{reviewNeededCount} Low-Confidence Review</span>
               </Badge>
             )}
           </div>
-          <p className="text-[11px] text-slate-400">
-            Distribution of classified documents across supported categories
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
           {categoryBreakdown.length === 0 ? (
-            <span className="text-xs text-slate-400">No documents ingested yet</span>
+            <p className="text-xs text-ink-muted">No documents ingested yet.</p>
           ) : (
-            categoryBreakdown.map((cat) => (
-              <div
-                key={cat.value}
-                className="flex items-center gap-1.5 bg-surface-950/70 border border-slate-800 rounded-lg px-2 py-1"
-              >
-                <DocumentTypeBadge documentType={cat.value} size="xs" />
-                <span className="text-xs font-mono font-semibold text-white">{cat.count}</span>
-              </div>
-            ))
+            <div className="flex flex-wrap items-center gap-2">
+              {categoryBreakdown.map((cat) => {
+                const meta = getCategoryMeta(cat.value);
+                return (
+                  <Link
+                    key={cat.value}
+                    to={`/documents?document_type=${encodeURIComponent(cat.value)}`}
+                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-edge bg-subtle hover:bg-hover text-xs transition-colors duration-150"
+                  >
+                    <span className="font-medium text-ink-secondary">{meta.label}</span>
+                    <span className="font-mono tabular-nums font-semibold text-ink">{cat.count}</span>
+                  </Link>
+                );
+              })}
+            </div>
           )}
-        </div>
-      </Card>
+        </Card>
 
-      {/* Quick Upload Section */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Fast Document Ingestion
-          </h3>
-          <span className="text-[11px] text-slate-400">PDF, PNG, JPEG up to 25 MB</span>
-        </div>
-        <UploadDropzone onUploadSuccess={() => fetchDocuments()} />
+        <Card className="p-4 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-ink">Quick Upload</h2>
+            <span className="text-xs text-ink-muted">PDF, PNG, JPEG</span>
+          </div>
+          <UploadDropzone compact onUploadSuccess={() => fetchDocuments()} />
+        </Card>
       </div>
 
-      {/* Main Bottom Grid: Recent Documents + Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Bottom Operational Table & Node Capabilities */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <div className="lg:col-span-2">
           <RecentDocuments documents={documents} isLoading={isLoading} />
         </div>

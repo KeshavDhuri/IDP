@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import {
   Layers,
-  Sparkles,
   Copy,
   Check,
   Filter,
   CheckCheck,
 } from 'lucide-react';
-import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { ExtractionField } from './ExtractionField';
@@ -223,15 +221,17 @@ export function ExtractionPanel({
   const extraFields = filteredFields.filter((f) => !knownKeys.has(f.field_name));
 
   return (
-    <Card className="p-0 overflow-hidden space-y-0 flex flex-col h-full">
+    <section className="bg-panel border border-edge rounded-lg overflow-hidden flex flex-col">
       {/* Header Bar */}
-      <div className="p-4 border-b border-slate-800 bg-surface-900 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3 border-b border-edge bg-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Layers className="w-4 h-4 text-brand-400" />
-            <h3 className="text-sm font-semibold text-white">Structured Entities & Review</h3>
+            <Layers className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-ink">Structured Entities &amp; Review</h2>
             <DocumentTypeBadge documentType={normalizedType} size="xs" />
-            <Badge variant="brand" size="xs">{fields.length} Fields</Badge>
+            <Badge variant="default" size="xs" className="font-mono tabular-nums">
+              {fields.length} Fields
+            </Badge>
             {reviewCount > 0 && (
               <Badge variant="warning" size="xs" dot>
                 {reviewCount} Review Needed
@@ -243,8 +243,8 @@ export function ExtractionPanel({
               </Badge>
             )}
           </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Document-type-specific extraction with provenance, validation, and HITL verification
+          <p className="text-xs text-ink-muted mt-0.5">
+            Category-typed extraction with provenance, validation checks, and human review
           </p>
         </div>
 
@@ -252,48 +252,51 @@ export function ExtractionPanel({
         <div className="flex flex-wrap items-center gap-2">
           {onExtractionModeChange && (
             <div
-              className="inline-flex items-center rounded-lg border border-slate-700/80 bg-surface-950 p-0.5 text-[11px]"
+              className="inline-flex items-center rounded-md border border-edge-strong/70 bg-canvas p-0.5 text-[11px]"
               role="group"
               aria-label="Extraction Mode"
             >
               <button
                 type="button"
+                aria-pressed={extractionMode === 'hybrid' && aiAvailable}
                 disabled={!aiAvailable}
                 title={aiAvailable ? 'Hybrid rule-based + AI recovery (Auto)' : aiDisabledTitle}
                 onClick={() => onExtractionModeChange('hybrid')}
-                className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                className={`px-2 py-1 rounded font-medium transition-colors ${
                   extractionMode === 'hybrid' && aiAvailable
-                    ? 'bg-brand-600 text-white'
+                    ? 'bg-accent text-on-accent'
                     : aiAvailable
-                    ? 'text-slate-300 hover:text-white'
-                    : 'text-slate-600 cursor-not-allowed'
+                      ? 'text-ink-secondary hover:text-ink'
+                      : 'text-ink-muted opacity-45 cursor-not-allowed'
                 }`}
               >
                 Hybrid (Auto)
               </button>
               <button
                 type="button"
+                aria-pressed={extractionMode === 'rule_based'}
                 title="Deterministic category extractors only"
                 onClick={() => onExtractionModeChange('rule_based')}
-                className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                className={`px-2 py-1 rounded font-medium transition-colors ${
                   extractionMode === 'rule_based'
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-panel text-ink border border-edge font-semibold'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 Rule-Based
               </button>
               <button
                 type="button"
+                aria-pressed={extractionMode === 'ai' && aiAvailable}
                 disabled={!aiAvailable}
                 title={aiAvailable ? 'AI-assisted schema extraction' : aiDisabledTitle}
                 onClick={() => onExtractionModeChange('ai')}
-                className={`px-2 py-1 rounded-md font-medium transition-colors ${
+                className={`px-2 py-1 rounded font-medium transition-colors ${
                   extractionMode === 'ai' && aiAvailable
-                    ? 'bg-brand-600 text-white'
+                    ? 'bg-accent text-on-accent'
                     : aiAvailable
-                    ? 'text-slate-300 hover:text-white'
-                    : 'text-slate-600 cursor-not-allowed'
+                      ? 'text-ink-secondary hover:text-ink'
+                      : 'text-ink-muted opacity-45 cursor-not-allowed'
                 }`}
               >
                 AI
@@ -307,7 +310,7 @@ export function ExtractionPanel({
               variant="outline"
               isLoading={isBulkApproving}
               onClick={handleBulkApprove}
-              leftIcon={<CheckCheck className="w-3.5 h-3.5 text-emerald-400" />}
+              leftIcon={<CheckCheck className="w-3.5 h-3.5 text-status-success" />}
               title="Approve all valid fields requiring review"
             >
               Approve Validated
@@ -319,7 +322,7 @@ export function ExtractionPanel({
               size="xs"
               variant="outline"
               onClick={handleCopyJSON}
-              leftIcon={copiedAll ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              leftIcon={copiedAll ? <Check className="w-3.5 h-3.5 text-status-success" /> : <Copy className="w-3.5 h-3.5" />}
             >
               Copy JSON
             </Button>
@@ -330,7 +333,7 @@ export function ExtractionPanel({
             variant="primary"
             isLoading={isExtracting}
             onClick={() => onExtract && onExtract(extractionMode)}
-            leftIcon={<Sparkles className="w-3.5 h-3.5" />}
+            leftIcon={<Layers className="w-3.5 h-3.5" />}
           >
             {fields.length > 0 ? 'Re-extract Fields' : 'Extract Fields'}
           </Button>
@@ -339,68 +342,74 @@ export function ExtractionPanel({
 
       {/* Triage Filter Strip */}
       {fields.length > 0 && (
-        <div className="p-2 px-4 border-b border-slate-800 bg-surface-950/70 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-2 border-b border-edge bg-canvas/70 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <Filter className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             <button
+              type="button"
+              aria-pressed={filterMode === 'all'}
               onClick={() => setFilterMode('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 filterMode === 'all'
-                  ? 'bg-brand-600 text-white'
-                  : 'text-slate-400 hover:text-white hover:bg-surface-800'
+                  ? 'bg-accent text-on-accent'
+                  : 'text-ink-secondary hover:text-ink hover:bg-hover'
               }`}
             >
               All ({fields.length})
             </button>
             <button
+              type="button"
+              aria-pressed={filterMode === 'needs_review'}
               onClick={() => setFilterMode('needs_review')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 filterMode === 'needs_review'
-                  ? 'bg-amber-600 text-white'
-                  : 'text-amber-400 hover:bg-amber-500/10'
+                  ? 'bg-status-warning-bg text-status-warning border border-status-warning/40 font-semibold'
+                  : 'text-status-warning hover:bg-status-warning-bg/70'
               }`}
             >
               Review Needed ({reviewCount})
             </button>
             <button
+              type="button"
+              aria-pressed={filterMode === 'edited'}
               onClick={() => setFilterMode('edited')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 filterMode === 'edited'
-                  ? 'bg-purple-600 text-white'
-                  : 'text-purple-400 hover:bg-purple-500/10'
+                  ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/40 font-semibold'
+                  : 'text-purple-700 dark:text-purple-300 hover:bg-purple-500/10'
               }`}
             >
               Edited ({editedCount})
             </button>
             <button
+              type="button"
+              aria-pressed={filterMode === 'validated'}
               onClick={() => setFilterMode('validated')}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                 filterMode === 'validated'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-emerald-400 hover:bg-emerald-500/10'
+                  ? 'bg-status-success-bg text-status-success border border-status-success/40 font-semibold'
+                  : 'text-status-success hover:bg-status-success-bg/70'
               }`}
             >
               Approved ({validatedCount})
             </button>
           </div>
 
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-ink-muted font-mono tabular-nums">
             Showing {filteredFields.length} of {fields.length} fields
           </span>
         </div>
       )}
 
       {/* Fields List Container */}
-      <div className="p-4 space-y-5 overflow-y-auto max-h-[640px]">
+      <div className="p-4 space-y-5">
         {fields.length === 0 ? (
-          <div className="p-10 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-surface-800 border border-slate-700 flex items-center justify-center mx-auto text-slate-400">
-              <Layers className="w-6 h-6" />
-            </div>
+          <div className="p-8 text-center space-y-3">
+            <Layers className="w-6 h-6 text-ink-muted mx-auto" aria-hidden="true" />
             <div className="space-y-1">
-              <h4 className="text-sm font-semibold text-white">No structured fields extracted yet</h4>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                Run specialized extraction to parse category-specific fields, tables, and validation checks.
+              <h4 className="text-sm font-semibold text-ink">No structured fields extracted yet</h4>
+              <p className="text-xs text-ink-muted max-w-sm mx-auto">
+                Run extraction to parse category-specific fields, tables, and validation checks.
               </p>
             </div>
             <Button
@@ -408,15 +417,15 @@ export function ExtractionPanel({
               variant="primary"
               isLoading={isExtracting}
               onClick={() => onExtract && onExtract(extractionMode)}
-              leftIcon={<Sparkles className="w-4 h-4" />}
+              leftIcon={<Layers className="w-4 h-4" />}
             >
               Extract Structured Fields
             </Button>
           </div>
         ) : filteredFields.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400 space-y-1">
-            <p className="font-semibold text-slate-300">No fields match the current filter</p>
-            <p>Select "All" to inspect all extracted document entities.</p>
+          <div className="p-8 text-center text-xs text-ink-muted space-y-1">
+            <p className="font-semibold text-ink">No fields match the current filter</p>
+            <p>Select &quot;All&quot; to inspect all extracted document entities.</p>
           </div>
         ) : (
           <>
@@ -425,14 +434,14 @@ export function ExtractionPanel({
               if (secFields.length === 0) return null;
 
               return (
-                <div key={sec.key} className="space-y-2.5">
-                  <div className="flex items-center gap-2 border-b border-slate-800/80 pb-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <div key={sec.key} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                       {sec.title}
                     </span>
-                    <span className="text-[10px] text-slate-400">({secFields.length})</span>
+                    <span className="text-xs font-mono text-ink-muted tabular-nums">({secFields.length})</span>
                   </div>
-                  <div className="space-y-2">
+                  <div className="border-t border-b border-edge divide-y divide-edge bg-panel">
                     {secFields.map((field) => (
                       <ExtractionField
                         key={field.id}
@@ -447,14 +456,14 @@ export function ExtractionPanel({
             })}
 
             {extraFields.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2 border-b border-slate-800/80 pb-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     Additional Extracted Fields
                   </span>
-                  <span className="text-[10px] text-slate-400">({extraFields.length})</span>
+                  <span className="text-xs font-mono text-ink-muted tabular-nums">({extraFields.length})</span>
                 </div>
-                <div className="space-y-2">
+                <div className="border-t border-b border-edge divide-y divide-edge bg-panel">
                   {extraFields.map((field) => (
                     <ExtractionField
                       key={field.id}
@@ -469,6 +478,6 @@ export function ExtractionPanel({
           </>
         )}
       </div>
-    </Card>
+    </section>
   );
 }

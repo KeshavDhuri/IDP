@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -6,9 +6,6 @@ import {
   Layers,
   ArrowLeft,
   RefreshCw,
-  Clock,
-  Sparkles,
-  ShieldCheck,
   Download,
   AlertCircle,
   Eye,
@@ -16,16 +13,23 @@ import {
   Archive,
   ArchiveRestore,
   Trash2,
+  Tags,
+  ChevronDown,
+  GitBranch,
+  X,
 } from 'lucide-react';
 import { documentsApi, workflowsApi, systemApi, jobsApi } from '../services/api';
-import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Tabs } from '../components/ui/Tabs';
+import { ActionMenu } from '../components/ui/ActionMenu';
+import { Stepper } from '../components/ui/Stepper';
+import { FadeContent } from '../components/ui/FadeContent';
+import { Skeleton, SkeletonCard, SkeletonText } from '../components/ui/Skeleton';
 import { extractApiErrorMessage } from '../utils/errorMessage';
-import { ProcessingPipeline } from '../components/processing/ProcessingPipeline';
+import { ProcessingPipeline, derivePipelineStages } from '../components/processing/ProcessingPipeline';
 import { RawTextViewer } from '../components/processing/RawTextViewer';
 import { ExtractionPanel } from '../components/extraction/ExtractionPanel';
 import { DocumentPreview } from '../components/documents/DocumentPreview';
@@ -33,9 +37,15 @@ import { ClassificationPanel } from '../components/classification/Classification
 import { DocumentTypeBadge } from '../components/classification/DocumentTypeBadge';
 import { ConfidenceIndicator } from '../components/extraction/ConfidenceIndicator';
 import { WorkflowPanel } from '../components/workflows/WorkflowPanel';
-import { WorkflowStatusBadge, WorkflowQueueBadge } from '../components/workflows/WorkflowBadge';
+import { WorkflowStatusBadge } from '../components/workflows/WorkflowBadge';
 import { ExportDialog } from '../components/exports/ExportDialog';
 import { useToast } from '../context/ToastContext';
+
+const LEFT_PANE_VIEWS = [
+  { id: 'preview', label: 'Document Canvas', icon: Eye },
+  { id: 'raw_text', label: 'Raw OCR Text', icon: FileText },
+  { id: 'pipeline', label: 'Pipeline & Specs', icon: Cpu },
+];
 
 export function DocumentDetailsPage() {
   const { id } = useParams();
@@ -56,7 +66,10 @@ export function DocumentDetailsPage() {
     default_mode: 'rule_based',
   });
   const [extractionMode, setExtractionMode] = useState('rule_based');
-  const [activeTab, setActiveTab] = useState('fields'); // 'fields' | 'preview' | 'raw_text' | 'pipeline'
+  const [activeTab, setActiveTab] = useState('fields'); // mobile/tablet tabs
+  const [leftView, setLeftView] = useState('preview'); // desktop left pane: 'preview' | 'raw_text' | 'pipeline'
+  const [selectedStageId, setSelectedStageId] = useState(null);
+  const leftTabRefs = useRef([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -214,6 +227,7 @@ export function DocumentDetailsPage() {
       setJobHistory([]);
       toast.success(`Background processing job #${job.id} queued (${job.requested_extraction_mode}).`);
       setActiveTab('pipeline');
+      setLeftView('pipeline');
     } catch (err) {
       const msg = extractApiErrorMessage(err, 'Could not submit processing job.');
       toast.error(msg);
@@ -248,6 +262,7 @@ export function DocumentDetailsPage() {
       setLatestJob(retried);
       toast.success(`Job #${jobId} re-queued for execution.`);
       setActiveTab('pipeline');
+      setLeftView('pipeline');
     } catch (err) {
       const msg = extractApiErrorMessage(err, 'Could not retry job.');
       toast.error(msg);
@@ -368,87 +383,286 @@ export function DocumentDetailsPage() {
 
   if (isLoading && !document) {
     return (
-      <div className="p-16 text-center text-slate-400 text-xs space-y-3">
-        <RefreshCw className="w-8 h-8 animate-spin mx-auto text-brand-400" />
-        <p>Loading document intelligence workspace #{documentId}...</p>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-4 pb-3 border-b border-edge">
+          <div className="flex items-center gap-3 flex-1">
+            <Skeleton className="w-9 h-9 rounded-md shrink-0" />
+            <div className="space-y-2 flex-1 max-w-md">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-3.5 w-1/2" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-8 w-24" />
+          </div>
+        </div>
+        <Skeleton className="h-11 w-full rounded-md" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <SkeletonCard className="lg:col-span-6 h-[420px]" />
+          <div className="lg:col-span-6 space-y-4">
+            <SkeletonCard />
+            <SkeletonText lines={5} />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (!document) {
     return (
-      <div className="p-12 text-center space-y-4">
-        <AlertCircle className="w-8 h-8 text-rose-400 mx-auto" />
-        <h3 className="text-base font-semibold text-white">Document Not Found</h3>
-        <p className="text-xs text-slate-400">The document #{documentId} does not exist or you do not have permission.</p>
-        <Link to="/documents">
-          <Button size="sm" variant="outline">Return to Repository</Button>
-        </Link>
+      <div className="bg-panel border border-edge rounded-lg p-10 text-center space-y-3 max-w-md mx-auto my-8">
+        <AlertCircle className="w-8 h-8 text-status-danger mx-auto" aria-hidden="true" />
+        <h1 className="font-serif text-lg font-semibold text-ink">Document Not Found</h1>
+        <p className="text-xs text-ink-muted">
+          Document #{documentId} does not exist or you do not have permission to view it.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => navigate('/documents')}>
+          Return to Repository
+        </Button>
       </div>
     );
   }
 
+  const effectiveName = document.effective_name || document.display_name || document.filename;
+  const activeDocType = classification?.document_type || document.document_type;
+  const activeConfidence = classification?.confidence_score ?? document.classification_confidence;
   const reviewCount = fields.filter((f) => f.needs_review).length;
 
-  const tabs = [
-    { id: 'fields', label: 'Structured Fields & Review', icon: <Layers className="w-3.5 h-3.5" />, badge: reviewCount > 0 ? `${reviewCount} Review` : fields.length },
-    { id: 'preview', label: 'Document Canvas', icon: <Eye className="w-3.5 h-3.5" /> },
-    { id: 'raw_text', label: 'Raw Extracted Text', icon: <FileText className="w-3.5 h-3.5" /> },
-    { id: 'pipeline', label: 'Processing Lifecycle', icon: <Cpu className="w-3.5 h-3.5" /> },
+  const pipelineStages = derivePipelineStages({
+    document,
+    extraction,
+    classification,
+    workflow,
+    fields,
+    job: latestJob,
+    jobHistory,
+    isProcessing,
+    isClassifying,
+    isExtracting,
+  });
+
+  const inspectedStage = selectedStageId
+    ? pipelineStages.find((s) => s.id === selectedStageId) || null
+    : null;
+
+  const handleSelectStepperStage = (step) => {
+    setSelectedStageId((prev) => (prev === step.id ? null : step.id));
+  };
+
+  const handleLeftTabKeyDown = (e, index) => {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (index + 1) % LEFT_PANE_VIEWS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (index - 1 + LEFT_PANE_VIEWS.length) % LEFT_PANE_VIEWS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = LEFT_PANE_VIEWS.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const target = LEFT_PANE_VIEWS[nextIdx];
+      setLeftView(target.id);
+      leftTabRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  // Consolidated overflow menu items preserving every secondary & lifecycle action
+  const overflowActions = [];
+
+  if (!isJobActive && !document.is_archived && document.status === 'completed') {
+    if (fields.length > 0) {
+      overflowActions.push({
+        id: 'reextract',
+        label: isExtracting ? 'Extracting...' : 'Re-extract Fields',
+        icon: <Layers className="w-3.5 h-3.5" />,
+        disabled: isExtracting,
+        onClick: () => handleExtract(),
+      });
+    }
+    overflowActions.push({
+      id: 'classify',
+      label: classification
+        ? isClassifying
+          ? 'Classifying...'
+          : 'Re-classify'
+        : isClassifying
+          ? 'Classifying...'
+          : 'Classify Document',
+      icon: <Tags className="w-3.5 h-3.5" />,
+      disabled: isClassifying,
+      onClick: () => handleClassify(false),
+    });
+  }
+
+  overflowActions.push(
+    {
+      id: 'export',
+      label: 'Export Data',
+      icon: <Download className="w-3.5 h-3.5" />,
+      disabled: isJobActive,
+      onClick: () => setExportModalOpen(true),
+    },
+    {
+      id: 'rename',
+      label: 'Rename',
+      icon: <Pencil className="w-3.5 h-3.5" />,
+      disabled: isManaging,
+      onClick: () => {
+        setRenameInput(effectiveName || '');
+        setRenameModalOpen(true);
+      },
+    },
+    {
+      id: 'archive',
+      label: document.is_archived ? 'Restore' : 'Archive',
+      icon: document.is_archived ? (
+        <ArchiveRestore className="w-3.5 h-3.5 text-status-success" />
+      ) : (
+        <Archive className="w-3.5 h-3.5" />
+      ),
+      disabled: isJobActive || isManaging,
+      onClick: handleToggleArchive,
+    },
+    {
+      id: 'refresh',
+      label: 'Refresh',
+      icon: <RefreshCw className="w-3.5 h-3.5" />,
+      onClick: loadDocumentData,
+    },
+    { divider: true },
+    {
+      id: 'delete',
+      label: 'Delete Permanently',
+      icon: <Trash2 className="w-3.5 h-3.5" />,
+      variant: 'danger',
+      disabled: isJobActive || isManaging,
+      onClick: () => setDeleteModalOpen(true),
+    }
+  );
+
+  const mobileTabs = [
+    {
+      id: 'fields',
+      label: 'Fields',
+      icon: <Layers className="w-3.5 h-3.5" />,
+      badge: reviewCount > 0 ? `${reviewCount} Review` : fields.length,
+    },
+    { id: 'preview', label: 'Canvas', icon: <Eye className="w-3.5 h-3.5" /> },
+    { id: 'raw_text', label: 'Raw Text', icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'review_routing', label: 'Classify & Route', icon: <GitBranch className="w-3.5 h-3.5" /> },
+    { id: 'pipeline', label: 'Pipeline', icon: <Cpu className="w-3.5 h-3.5" /> },
   ];
 
+  const fileSpecsSection = (
+    <section className="bg-panel border border-edge rounded-lg overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-edge bg-subtle">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          File Specifications
+        </h2>
+      </div>
+      <div className="px-4 py-2 text-xs divide-y divide-edge">
+        <div className="flex justify-between gap-3 py-2">
+          <span className="text-ink-muted">Stored Name</span>
+          <span
+            className="font-mono text-ink text-[11px] truncate max-w-[200px]"
+            title={document.stored_filename}
+          >
+            {document.stored_filename}
+          </span>
+        </div>
+        <div className="flex justify-between gap-3 py-2">
+          <span className="text-ink-muted">MIME Type</span>
+          <span className="font-mono text-ink text-[11px]">{document.mime_type}</span>
+        </div>
+        <div className="flex justify-between gap-3 py-2 items-center">
+          <span className="text-ink-muted">Classification</span>
+          <DocumentTypeBadge documentType={activeDocType} size="xs" />
+        </div>
+        <div className="flex justify-between gap-3 py-2 items-center">
+          <span className="text-ink-muted">Class Confidence</span>
+          <ConfidenceIndicator score={activeConfidence} />
+        </div>
+        <div className="flex justify-between gap-3 py-2">
+          <span className="text-ink-muted">Extraction Method</span>
+          <span className="font-mono text-accent-secondary text-[11px]">
+            {extraction?.extraction_method || 'None'}
+          </span>
+        </div>
+        <div className="flex justify-between gap-3 py-2">
+          <span className="text-ink-muted">Processing Time</span>
+          <span className="font-mono text-ink text-[11px] tabular-nums">
+            {extraction?.processing_time_ms ? `${extraction.processing_time_ms} ms` : 'N/A'}
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Top Header & Breadcrumbs */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <Link to="/documents">
-            <Button size="xs" variant="ghost" className="p-2">
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
+    <FadeContent className="space-y-4">
+      {/* Compact Editorial Header Strip */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-edge">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <Link
+            to="/documents"
+            aria-label="Back to Document Repository"
+            title="Back to Document Repository"
+            className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] rounded-md border border-edge-strong/70 bg-panel text-ink-secondary hover:text-ink hover:bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           </Link>
-          <div>
+
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate max-w-sm sm:max-w-md">
-                {document.effective_name || document.display_name || document.filename}
-              </h2>
-              <Badge variant="brand" size="xs">#{document.id}</Badge>
+              <h1
+                className="font-serif text-lg sm:text-xl font-semibold text-ink tracking-tight truncate max-w-[220px] sm:max-w-md"
+                title={effectiveName}
+              >
+                {effectiveName}
+              </h1>
+              <span className="text-xs font-mono text-ink-muted tabular-nums">#{document.id}</span>
               {document.is_archived && <Badge variant="default" size="xs">Archived</Badge>}
-              <Badge variant={document.status === 'completed' ? 'success' : 'warning'} size="xs" dot>
+              <Badge
+                variant={
+                  document.status === 'completed'
+                    ? 'success'
+                    : document.status === 'failed'
+                      ? 'danger'
+                      : 'warning'
+                }
+                size="xs"
+                dot
+              >
                 {document.status}
               </Badge>
-              <DocumentTypeBadge documentType={classification?.document_type || document.document_type} size="xs" />
-              {classification?.needs_review && (
-                <Badge variant="warning" size="xs" dot>
-                  Classification Review
-                </Badge>
-              )}
-              {workflow && (
+              <DocumentTypeBadge documentType={activeDocType} size="xs" />
+              {workflow && <WorkflowStatusBadge status={workflow.workflow_status} size="xs" />}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted font-mono tabular-nums">
+              <span>{(document.file_size / 1024).toFixed(1)} KB</span>
+              <span aria-hidden="true">·</span>
+              <span>Ingested {new Date(document.created_at).toLocaleString()}</span>
+              {activeConfidence !== null && activeConfidence !== undefined && (
                 <>
-                  <WorkflowStatusBadge status={workflow.workflow_status} size="xs" />
-                  <WorkflowQueueBadge queue={workflow.assigned_queue} size="xs" />
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1.5 font-sans">
+                    <span>Class Conf:</span>
+                    <ConfidenceIndicator score={activeConfidence} />
+                  </span>
                 </>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-              Type: {document.document_type.toUpperCase()}
-              {document.classification_confidence !== null && document.classification_confidence !== undefined
-                ? ` (${Math.round(document.classification_confidence * 100)}%)`
-                : ''}
-              {' '}• Size: {(document.file_size / 1024).toFixed(1)} KB • Ingested: {new Date(document.created_at).toLocaleString()}
-            </p>
           </div>
         </div>
 
-        {/* Global Actions */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Consolidated Header Actions (max 2 primary buttons + Actions overflow) */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isJobActive ? (
             <Button
               size="sm"
               variant="outline"
               isLoading={isJobActionLoading}
               onClick={() => handleCancelJob(latestJob.id)}
-              leftIcon={<RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-400" />}
+              leftIcon={<RefreshCw className="w-3.5 h-3.5 animate-spin text-accent" />}
             >
               Job #{latestJob.id}: {latestJob.progress_percentage}% (Cancel)
             </Button>
@@ -473,161 +687,223 @@ export function DocumentDetailsPage() {
                     variant="outline"
                     isLoading={isProcessing}
                     onClick={() => handleStartPipelineJob(true)}
-                    leftIcon={<Cpu className="w-4 h-4 text-brand-400" />}
+                    leftIcon={<Cpu className="w-3.5 h-3.5 text-accent" />}
                   >
                     Run Unified Job
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    isLoading={isClassifying}
-                    onClick={() => handleClassify(false)}
-                    leftIcon={<Sparkles className="w-4 h-4 text-brand-400" />}
-                  >
-                    {classification ? 'Re-classify' : 'Classify Document'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    isLoading={isExtracting}
-                    onClick={() => handleExtract()}
-                    leftIcon={<Layers className="w-4 h-4" />}
-                  >
-                    Extract Fields
-                  </Button>
+                  {fields.length === 0 ? (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      isLoading={isExtracting}
+                      onClick={() => handleExtract()}
+                      leftIcon={<Layers className="w-3.5 h-3.5" />}
+                    >
+                      Extract Fields
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => setExportModalOpen(true)}
+                      leftIcon={<Download className="w-3.5 h-3.5" />}
+                    >
+                      Export
+                    </Button>
+                  )}
                 </>
               )}
             </>
           )}
 
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isJobActive}
-            onClick={() => setExportModalOpen(true)}
-            leftIcon={<Download className="w-3.5 h-3.5 text-brand-400" />}
-            title={isJobActive ? 'Wait for background job to finish before exporting' : 'Export structured data (CSV, JSON, Excel)'}
-          >
-            Export
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isManaging}
-            onClick={() => {
-              setRenameInput(document.effective_name || document.display_name || document.filename || '');
-              setRenameModalOpen(true);
-            }}
-            leftIcon={<Pencil className="w-3.5 h-3.5" />}
-          >
-            Rename
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isJobActive || isManaging}
-            isLoading={isManaging}
-            onClick={handleToggleArchive}
-            leftIcon={
-              document.is_archived ? (
-                <ArchiveRestore className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <Archive className="w-3.5 h-3.5" />
-              )
+          <ActionMenu
+            triggerLabel="Document actions"
+            align="right"
+            items={overflowActions}
+            trigger={
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium px-1.5">
+                <span>Actions</span>
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
             }
-          >
-            {document.is_archived ? 'Restore' : 'Archive'}
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isJobActive || isManaging}
-            onClick={() => setDeleteModalOpen(true)}
-            leftIcon={<Trash2 className="w-3.5 h-3.5 text-rose-400" />}
-            title={isJobActive ? 'Cannot delete while background job active' : 'Delete document permanently'}
-          >
-            Delete
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={loadDocumentData}
-            title="Refresh state"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </Button>
+          />
         </div>
       </div>
 
-      {/* Main Grid: Left metadata & Right Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Document Spec & Lifecycle */}
-        <div className="space-y-6 lg:col-span-1 min-w-0">
-          {/* Metadata Card */}
-          <Card className="space-y-3 p-4">
-            <CardHeader className="p-0 pb-2">
-              <CardTitle className="text-xs uppercase tracking-wider text-slate-400">
-                File Specifications
-              </CardTitle>
-            </CardHeader>
-            <div className="space-y-2 text-xs divide-y divide-slate-800/60">
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">Stored Name:</span>
-                <span className="font-mono text-slate-200 text-[11px] truncate max-w-[160px]" title={document.stored_filename}>
-                  {document.stored_filename}
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">MIME Type:</span>
-                <span className="font-mono text-slate-200 text-[11px]">{document.mime_type}</span>
-              </div>
-              <div className="flex justify-between py-1 items-center">
-                <span className="text-slate-400">Classification:</span>
-                <DocumentTypeBadge documentType={classification?.document_type || document.document_type} size="xs" />
-              </div>
-              <div className="flex justify-between py-1 items-center">
-                <span className="text-slate-400">Class Confidence:</span>
-                <ConfidenceIndicator score={classification?.confidence_score ?? document.classification_confidence} />
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">Extraction Method:</span>
-                <span className="font-mono text-brand-300 text-[11px]">
-                  {extraction?.extraction_method || 'None'}
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">Processing Time:</span>
-                <span className="font-mono text-slate-200 text-[11px]">
-                  {extraction?.processing_time_ms ? `${extraction.processing_time_ms} ms` : 'N/A'}
-                </span>
-              </div>
+      {/* Interactive 6-Stage Pipeline Stepper */}
+      <div className="space-y-2">
+        <Stepper
+          steps={pipelineStages.map((s) => ({
+            id: s.id,
+            label: s.label,
+            status: s.status === 'skipped' ? 'completed' : s.status,
+          }))}
+          activeStepId={selectedStageId}
+          onSelectStep={handleSelectStepperStage}
+          ariaLabel="Document processing pipeline stages"
+        />
+
+        {inspectedStage && (
+          <div className="bg-panel border border-edge rounded-md px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="font-semibold text-ink">{inspectedStage.title}</span>
+              <Badge
+                variant={
+                  inspectedStage.status === 'failed'
+                    ? 'danger'
+                    : inspectedStage.status === 'completed'
+                      ? 'success'
+                      : inspectedStage.status === 'running'
+                        ? 'info'
+                        : 'default'
+                }
+                size="xs"
+              >
+                {inspectedStage.status}
+              </Badge>
+              <span className="text-ink-secondary font-mono text-[11px] truncate max-w-md" title={inspectedStage.detail}>
+                {inspectedStage.detail}
+              </span>
             </div>
-          </Card>
+            <div className="flex items-center gap-2">
+              {latestJob && ['failed', 'cancelled'].includes(latestJob.status) && (
+                <Button
+                  size="xs"
+                  variant="primary"
+                  isLoading={isJobActionLoading}
+                  onClick={() => handleRetryJob(latestJob.id)}
+                >
+                  Retry Job
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setLeftView('pipeline');
+                  setActiveTab('pipeline');
+                }}
+              >
+                Open Pipeline
+              </Button>
+              <button
+                type="button"
+                aria-label="Dismiss stage details"
+                onClick={() => setSelectedStageId(null)}
+                className="p-1 rounded-md text-ink-muted hover:text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
-          {/* Pipeline Stepper */}
-          <ProcessingPipeline
-            document={document}
-            extraction={extraction}
-            classification={classification}
-            workflow={workflow}
+      {/* Desktop Full-Height Independent Split-Pane Workspace (lg+) */}
+      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 lg:h-[calc(100vh-250px)] lg:min-h-[480px]">
+        {/* Left Pane: Persistent Source Canvas / Raw OCR / Pipeline & Specs */}
+        <section
+          aria-label="Source inspection pane"
+          data-testid="review-left-pane"
+          className="lg:col-span-6 h-full min-h-0 flex flex-col bg-panel border border-edge rounded-lg overflow-hidden"
+        >
+          <div
+            role="tablist"
+            aria-label="Source inspection views"
+            className="px-3 py-2 border-b border-edge bg-subtle flex items-center gap-1 shrink-0 overflow-x-auto"
+          >
+            {LEFT_PANE_VIEWS.map((view, index) => {
+              const Icon = view.icon;
+              const isSelected = leftView === view.id;
+              return (
+                <button
+                  key={view.id}
+                  ref={(el) => {
+                    leftTabRefs.current[index] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => setLeftView(view.id)}
+                  onKeyDown={(e) => handleLeftTabKeyDown(e, index)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-secondary ${
+                    isSelected
+                      ? 'bg-panel text-ink border border-edge font-semibold'
+                      : 'text-ink-muted hover:text-ink hover:bg-hover border border-transparent'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{view.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            data-testid="review-left-scroll"
+            className="flex-1 min-h-0 overflow-y-auto p-3"
+          >
+            {leftView === 'preview' && (
+              <DocumentPreview
+                documentId={document.id}
+                filename={document.filename}
+                mimeType={document.mime_type}
+                className="h-full"
+              />
+            )}
+
+            {leftView === 'raw_text' && (
+              <RawTextViewer
+                rawText={extraction?.raw_text || ''}
+                extractionMethod={extraction?.extraction_method}
+                processingTimeMs={extraction?.processing_time_ms}
+                className="h-full"
+              />
+            )}
+
+            {leftView === 'pipeline' && (
+              <div className="space-y-4">
+                {fileSpecsSection}
+                <ProcessingPipeline
+                  document={document}
+                  extraction={extraction}
+                  classification={classification}
+                  workflow={workflow}
+                  fields={fields}
+                  job={latestJob}
+                  jobHistory={jobHistory}
+                  onRetryJob={handleRetryJob}
+                  onCancelJob={handleCancelJob}
+                  isJobActionLoading={isJobActionLoading}
+                  isProcessing={isProcessing}
+                  isClassifying={isClassifying}
+                  isExtracting={isExtracting}
+                  selectedStageId={selectedStageId}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right Pane: Structured Fields + Classification Override + Workflow Approval */}
+        <section
+          aria-label="Extraction and review pane"
+          data-testid="review-right-pane"
+          className="lg:col-span-6 h-full min-h-0 overflow-y-auto pr-1 space-y-4"
+        >
+          <ExtractionPanel
             fields={fields}
-            job={latestJob}
-            jobHistory={jobHistory}
-            onRetryJob={handleRetryJob}
-            onCancelJob={handleCancelJob}
-            isJobActionLoading={isJobActionLoading}
-            isProcessing={isProcessing}
-            isClassifying={isClassifying}
+            documentId={document.id}
+            documentType={activeDocType}
+            onExtract={(modeArg) => handleExtract(modeArg)}
+            onFieldUpdated={loadDocumentData}
             isExtracting={isExtracting}
+            extractionMode={extractionMode}
+            onExtractionModeChange={setExtractionMode}
+            aiStatus={aiStatus}
           />
-        </div>
 
-        {/* Right Column: Classification + Workflow + Tabbed Intelligence Workspace */}
-        <div className="lg:col-span-2 min-w-0 space-y-4">
           <ClassificationPanel
             document={document}
             classification={classification}
@@ -644,54 +920,89 @@ export function DocumentDetailsPage() {
             onWorkflowUpdated={loadDocumentData}
             isExecuting={isExecutingWorkflow}
           />
+        </section>
+      </div>
 
-          <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+      {/* Tablet & Mobile Review Tabs (<lg) */}
+      <div className="lg:hidden space-y-4 min-w-0">
+        <Tabs
+          tabs={mobileTabs}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Document review sections"
+        />
 
-          {activeTab === 'fields' && (
-            <ExtractionPanel
+        {activeTab === 'fields' && (
+          <ExtractionPanel
+            fields={fields}
+            documentId={document.id}
+            documentType={activeDocType}
+            onExtract={(modeArg) => handleExtract(modeArg)}
+            onFieldUpdated={loadDocumentData}
+            isExtracting={isExtracting}
+            extractionMode={extractionMode}
+            onExtractionModeChange={setExtractionMode}
+            aiStatus={aiStatus}
+          />
+        )}
+
+        {activeTab === 'preview' && (
+          <DocumentPreview
+            documentId={document.id}
+            filename={document.filename}
+            mimeType={document.mime_type}
+          />
+        )}
+
+        {activeTab === 'raw_text' && (
+          <RawTextViewer
+            rawText={extraction?.raw_text || ''}
+            extractionMethod={extraction?.extraction_method}
+            processingTimeMs={extraction?.processing_time_ms}
+          />
+        )}
+
+        {activeTab === 'review_routing' && (
+          <div className="space-y-4">
+            <ClassificationPanel
+              document={document}
+              classification={classification}
+              onClassify={handleClassify}
+              onClassificationUpdated={loadDocumentData}
+              isClassifying={isClassifying}
+            />
+            <WorkflowPanel
+              document={document}
+              workflow={workflow}
+              history={workflowHistory}
+              onExecuteWorkflow={handleExecuteWorkflow}
+              onWorkflowUpdated={loadDocumentData}
+              isExecuting={isExecutingWorkflow}
+            />
+          </div>
+        )}
+
+        {activeTab === 'pipeline' && (
+          <div className="space-y-4">
+            {fileSpecsSection}
+            <ProcessingPipeline
+              document={document}
+              extraction={extraction}
+              classification={classification}
+              workflow={workflow}
               fields={fields}
-              documentId={document.id}
-              documentType={classification?.document_type || document.document_type}
-              onExtract={(modeArg) => handleExtract(modeArg)}
-              onFieldUpdated={loadDocumentData}
+              job={latestJob}
+              jobHistory={jobHistory}
+              onRetryJob={handleRetryJob}
+              onCancelJob={handleCancelJob}
+              isJobActionLoading={isJobActionLoading}
+              isProcessing={isProcessing}
+              isClassifying={isClassifying}
               isExtracting={isExtracting}
-              extractionMode={extractionMode}
-              onExtractionModeChange={setExtractionMode}
-              aiStatus={aiStatus}
+              selectedStageId={selectedStageId}
             />
-          )}
-
-          {activeTab === 'preview' && (
-            <DocumentPreview
-              documentId={document.id}
-              filename={document.filename}
-              mimeType={document.mime_type}
-            />
-          )}
-
-          {activeTab === 'raw_text' && (
-            <RawTextViewer
-              rawText={extraction?.raw_text || ''}
-              extractionMethod={extraction?.extraction_method}
-              processingTimeMs={extraction?.processing_time_ms}
-            />
-          )}
-
-          {activeTab === 'pipeline' && (
-            <div className="space-y-4">
-              <ProcessingPipeline
-                document={document}
-                extraction={extraction}
-                classification={classification}
-                workflow={workflow}
-                fields={fields}
-                isProcessing={isProcessing}
-                isClassifying={isClassifying}
-                isExtracting={isExtracting}
-              />
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Rename Modal */}
@@ -729,12 +1040,10 @@ export function DocumentDetailsPage() {
         description="Removes the document, extracted text/fields, workflows, job logs, and stored physical file."
         maxWidth="max-w-md"
       >
-        <div className="space-y-4 text-xs text-slate-300">
+        <div className="space-y-4 text-xs text-ink-secondary">
           <p>
             Confirm permanent deletion of{' '}
-            <strong className="text-white">
-              {document.effective_name || document.display_name || document.filename}
-            </strong>{' '}
+            <strong className="text-ink">{effectiveName}</strong>{' '}
             (#{document.id})?
           </p>
           <div className="flex justify-end gap-2">
@@ -743,10 +1052,9 @@ export function DocumentDetailsPage() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              variant="danger"
               isLoading={isManaging}
               onClick={handlePermanentDelete}
-              className="border-rose-500/50 text-rose-300 hover:bg-rose-500/15"
             >
               Delete Permanently
             </Button>
@@ -760,7 +1068,7 @@ export function DocumentDetailsPage() {
         onClose={() => setExportModalOpen(false)}
         initialScope="single"
         documentId={document.id}
-        documentName={document.effective_name || document.display_name || document.filename}
+        documentName={effectiveName}
         availableFields={fields.map((f) => f.field_name)}
         hasUnreviewedWarning={
           Boolean(classification?.needs_review) ||
@@ -769,6 +1077,6 @@ export function DocumentDetailsPage() {
         }
         reprocessReviewRequired={Boolean(workflow?.workflow_metadata?.review_required_after_reprocess)}
       />
-    </div>
+    </FadeContent>
   );
 }
