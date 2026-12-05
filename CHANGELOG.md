@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
-## [1.0.0] — Release Candidate (Phase 20 Handoff)
+## [1.0.0] — 2026-12-06
 
 ### Added
 
@@ -40,6 +40,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Benchmark Provenance**: Evaluation metrics reported in [docs/BENCHMARKS.md](docs/BENCHMARKS.md) are measured on internal synthetic dev (`50` docs + `14` edge cases) and frozen held-out (`24` docs + `6` edge cases) datasets.
 
 ### Third-Party License & Distribution Notes
-- **Repository Root License**: No root `LICENSE` file is included at `v1.0.0` release handoff pending maintainer license selection.
+- **Repository Root License**: Project code is licensed under [GNU AGPL version 3 only](LICENSE) (`AGPL-3.0-only`). Third-party components retain their respective licenses.
 - **Copyleft Notice (`PyMuPDF`)**: `pymupdf==1.25.1` is licensed under **GNU AGPL-3.0**, requiring source disclosure for networked/hosted distribution unless replaced or commercially licensed from Artifex.
 - **Permissive & Font Licenses**: System OCR (`Tesseract 5.5.3`) is `Apache-2.0`; direct frontend runtime dependencies (`react`, `react-dom`, `react-router-dom`, `axios`, `clsx`, `tailwind-merge`, `lucide-react`) are `MIT` or `ISC`; remaining backend Python packages are `MIT`, `BSD`, `Apache-2.0`, `Unlicense`, or `Dual License`; bundled fonts (`Fira Sans`, `Fira Code`) are licensed under **SIL OFL-1.1** (`frontend/src/assets/fonts/LICENSES.txt`).
